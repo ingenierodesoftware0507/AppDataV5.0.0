@@ -126,7 +126,13 @@ class Licencia
 
     private static function evaluar($estadoDispositivo, $licencias, Carbon $hoy): array
     {
-        if ($estadoDispositivo === null || (string) $estadoDispositivo === '0') {
+        // appdatacontrol responde [] cuando el dominio no existe. Va antes que el estado del dispositivo:
+        // con un dominio mal escrito el dispositivo tampoco aparece y no se podría corregir.
+        if ($licencias === []) {
+            return self::bloqueo('dominio_no_existe', 'El dominio ingresado no existe en el sistema. Verifique que esté bien escrito.');
+        }
+
+        if ($estadoDispositivo === null ||(string) $estadoDispositivo === '0') {
             return self::bloqueo('dispositivo_inactivo', 'Dispositivo inactivo, por favor comunicarse con el administrador del sistema.');
         }
 
