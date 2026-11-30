@@ -275,6 +275,54 @@
             border-top: 1px solid var(--sb-border);
         }
 
+        /* Usuario en sesión y tiempos */
+        .sb-sesion {
+            margin-bottom: 8px;
+            padding: 10px 12px;
+            border: 1px solid var(--sb-border);
+            border-radius: 10px;
+            color: var(--sb-text);
+            font-size: 0.75rem;
+        }
+
+        .sb-sesion-usuario {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            color: var(--sb-text-hover);
+            font-weight: 600;
+        }
+
+        .sb-sesion-usuario span {
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .sb-sesion dl {
+            display: grid;
+            grid-template-columns: auto auto;
+            justify-content: space-between;
+            gap: 2px 8px;
+            margin: 0;
+        }
+
+        .sb-sesion dt {
+            font-weight: 400;
+        }
+
+        .sb-sesion dd {
+            margin: 0;
+            color: var(--sb-text-hover);
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sb-sesion dd.por-vencer {
+            color: #fbbf24;
+        }
+
         .sb-logout {
             margin-bottom: 0;
             color: #f3a5a5;
@@ -943,6 +991,33 @@
         </nav>
 
         <div class="sb-footer">
+            {{-- Usuario en sesión, tiempos y último ingreso (los guarda Clogin@login) --}}
+            @php
+                $usuarioSesion = session('usuario', []);
+                $fechaSesion = fn($t) => \Carbon\Carbon::createFromTimestamp($t, \App\Services\Licencia::ZONA)->format('d/m/Y h:i a');
+            @endphp
+            <div class="sb-sesion" id="infoSesion"
+                data-inicio="{{ isset($usuarioSesion['inicio']) ? now()->timestamp - $usuarioSesion['inicio'] : '' }}"
+                data-duracion="{{ config('session.lifetime') * 60 }}">
+                <div class="sb-sesion-usuario" title="{{ $usuarioSesion['email'] ?? '' }}">
+                    <i class="bi bi-person-circle"></i>
+                    <span>{{ $usuarioSesion['email'] ?? 'No disponible' }}</span>
+                </div>
+                <dl>
+                    <dt>Tiempo en sesión</dt>
+                    <dd id="sesionTranscurrido">--:--:--</dd>
+                    <dt>La sesión vence en</dt>
+                    <dd id="sesionRestante">--:--:--</dd>
+                    <dt>Último ingreso</dt>
+                    <dd>
+                        @if (!isset($usuarioSesion['inicio']))
+                        No disponible
+                        @else
+                        {{ $usuarioSesion['anterior'] ? $fechaSesion($usuarioSesion['anterior']) : 'Primer ingreso' }}
+                        @endif
+                    </dd>
+                </dl>
+            </div>
             <a href="{{ url('/close') }}" id="close" class="sb-link sb-logout">
                 <span class="sb-icon"><i class="bi bi-box-arrow-left"></i></span>
                 <span>Cerrar sesión</span>
@@ -971,6 +1046,48 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
+        // Tiempos de la sesión en el menú. Solo informa: quien vence la sesión es el servidor.
+        document.addEventListener('DOMContentLoaded', function() {
+            const info = document.getElementById('infoSesion');
+            const duracion = Number(info.dataset.duracion);
+            const cargadaEn = Date.now();
+            const CLAVE = 'sesion_vence'; // compartida entre pestañas: usan la misma sesión
+
+            // Cada petición a Laravel reinicia el tiempo de inactividad
+            let vence = 0;
+            function renovar() {
+                vence = Date.now() + duracion * 1000;
+                try { localStorage.setItem(CLAVE, vence); } catch (e) { }
+            }
+            renovar();
+            if (window.jQuery) {
+                jQuery(document).ajaxSuccess((e, xhr, ajax) => {
+                    if (ajax.url.indexOf(APP_BASE) === 0 || ajax.url.charAt(0) === '/') renovar();
+                });
+            }
+
+            function formato(segundos) {
+                return [Math.floor(segundos / 3600), Math.floor(segundos / 60) % 60, segundos % 60]
+                    .map(n => String(n).padStart(2, '0')).join(':');
+            }
+
+            function pintar() {
+                // Los segundos transcurridos al cargar vienen del servidor: no depende del reloj del equipo
+                if (info.dataset.inicio !== '') {
+                    document.getElementById('sesionTranscurrido').textContent =
+                        formato(Number(info.dataset.inicio) + Math.floor((Date.now() - cargadaEn) / 1000));
+                }
+                let compartido = 0;
+                try { compartido = Number(localStorage.getItem(CLAVE)) || 0; } catch (e) { }
+                const restante = Math.max(0, Math.ceil((Math.max(vence, compartido) - Date.now()) / 1000));
+                const salida = document.getElementById('sesionRestante');
+                salida.textContent = restante ? formato(restante) : 'Sesión vencida';
+                salida.classList.toggle('por-vencer', restante <= 300);
+            }
+            pintar();
+            setInterval(pintar, 1000);
+        });
+
         document.addEventListener('DOMContentLoaded', function() {
             const header = document.getElementById('header');
             const menuToggle = document.getElementById('menuToggle');

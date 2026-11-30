@@ -81,6 +81,9 @@ Route::middleware('sesion')->group(function () {
     // Periféricos asociados a un equipo de gases u opacidad (SPEC 08)
     Route::post('/getperifericos', [Cprincipal::class, 'getPerifericos'])->middleware('modulo:gase,gasem,opac');
     Route::post('/getActualizacion', [Cactualizar::class, 'getActualizacion'])->middleware('modulo:actu');
+    // Actualización del backend (appdatamachine bajo PM2): inicia en segundo plano y se consulta el avance
+    Route::post('/actualizarBackend', [Cactualizar::class, 'actualizarBackend'])->middleware('modulo:actu');
+    Route::post('/estadoBackend', [Cactualizar::class, 'estadoBackend'])->middleware('modulo:actu');
     Route::post('/getCalibracion', [Calibracion::class, 'getCalibracion'])->middleware('modulo:cal');
 
     Route::post('/consultarImagen', [Cfotos::class, 'consultarImagen'])->middleware('modulo:fot');
