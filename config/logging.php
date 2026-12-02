@@ -70,6 +70,16 @@ return [
             'days' => 14,
         ],
 
+        // Trazabilidad de "Buscar datos": quién recuperó valores de una prueba anterior.
+        // Se limpia cada día: 'days' => 1 deja solo el archivo del día en curso.
+        // Nivel fijo en info para que LOG_LEVEL no lo apague.
+        'recuperacion' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/recuperacion-datos.log'),
+            'level' => 'info',
+            'days' => 1,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

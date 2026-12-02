@@ -31,4 +31,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Backend (appdatamachine) que corre bajo PM2 en este mismo PC. Lo usa Cactualizar::actualizarBackend.
+    'backend' => [
+        'path' => env('BACKEND_PATH', 'C:\\appdatamachine'),
+        'repo_url' => env('BACKEND_REPO_URL', 'https://github.com/ingenierodesoftware0507/appdatamachine-release.git'),
+        'pm2_name' => env('BACKEND_PM2_NAME', 'datasim_prod'),
+    ],
+
 ];
