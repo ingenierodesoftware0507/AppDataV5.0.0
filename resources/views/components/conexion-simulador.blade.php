@@ -21,9 +21,10 @@
 
 <input type="hidden" name="_token" value="{{ csrf_token() }}" id="{{ $idCsrf }}">
 <div class="col-12 mb-3">
-    <div class="row g-2">
-        <div class="col-12 col-md-5">
-            <div class="p-2 rounded d-flex flex-wrap align-items-center gap-2" style="background: #fafafa; border: 1px solid #ddd;">
+    {{-- Estilos .sim-conexion en panel-pruebas.css --}}
+    <div class="row g-2 sim-conexion">
+        <div class="col-12 col-xl-5">
+            <div class="sim-conexion-estado">
                 <span class="fw-bold">Estado:</span>
                 <span id="estadoConexionSimulador" class="badge bg-danger">
                     <i class="bi bi-plug"></i> Desconectado
@@ -34,8 +35,8 @@
                 </button>
             </div>
         </div>
-        <div class="col-12 col-md-7">
-            <div class="d-flex gap-2">
+        <div class="col-12 col-xl-7">
+            <div class="sim-conexion-botones">
                 <button id="{{ $idConectar }}" class="btn btn-success{{ $claseTamano }} flex-fill">
                     <i class="bi bi-bluetooth"></i> Conectar
                 </button>
@@ -43,11 +44,21 @@
                     <i class="bi bi-bluetooth-off"></i> Desconectar
                 </button>
                 @if ($mostrarBuscar)
-                <button id="btnBuscarDatos" class="btn btn-info flex-fill">
+                <button id="btnBuscarDatos" class="btn btn-primary flex-fill sim-buscar">
                     <i class="bi bi-search"></i> Buscar Datos
                 </button>
                 @endif
             </div>
+        </div>
+    </div>
+
+    {{-- Lo llena avisarEnvio() en responseserver.js --}}
+    <div id="simUltimoEnvio" class="sim-ultimo-envio d-none" role="status">
+        <i class="bi bi-check-circle-fill"></i>
+        <div>
+            <div><strong>Último envío: <span class="sim-envio-titulo"></span></strong>
+                <small class="sim-envio-hora"></small></div>
+            <div class="sim-envio-detalle"></div>
         </div>
     </div>
 </div>

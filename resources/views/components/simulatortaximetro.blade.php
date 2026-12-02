@@ -131,21 +131,7 @@
                                         </div>
                                     </div>
                                     <div style="text-align: center; margin: 20px 0;">
-                                        <button class="btn-dato-tomado" style="
-        background-color: #2563eb; 
-        color: white; 
-        border: none; 
-        padding: 12px 24px; 
-        font-size: 16px; 
-        font-weight: 600; 
-        border-radius: 8px; 
-        cursor: pointer; 
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-        transition: all 0.2s ease;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-family: system-ui, -apple-system, sans-serif;" onclick="freneSeco()">
+                                        <button class="btn-dato-tomado" onclick="freneSeco()">
                                             <i class="bi bi-check-circle"></i> Frene en seco
                                         </button>
                                     </div>
@@ -291,12 +277,7 @@
             simuladorConectadoTaximetro = true;
 
 
-            Toast.fire({
-                icon: 'success',
-                title: '✅ Datos enviados',
-                text: resultado.escritos ?
-                    `Registros escritos: ${resultado.escritos}` : 'Los valores fueron enviados al tablero'
-            });
+            avisarEnvio('Frene en seco', 'Orden enviada al taxímetro');
 
             return resultado;
 

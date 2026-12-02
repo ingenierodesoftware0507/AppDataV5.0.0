@@ -176,22 +176,10 @@
                 success: function(data, textStatus, jqXHR) {
                     console.log(data)
 
+                    avisarResultadoBusqueda(data, 10);
+
                     if (data.length > 0) {
                         $.each(data, function(i, res) {
-                            if (res.estado == 1) {
-                                Toast.fire({
-                                    icon: "info",
-                                    title: "La prueba que se trajo esta en estado <span style='color: #dc3545; font-weight: bold;'>RECHAZADA</span>, por favor verifique bien los datos antes de enviarla nuevamente.",
-                                    timeout: 100000
-                                });
-                            }
-                            if (res.estado == 9) {
-                                Toast.fire({
-                                    icon: "info",
-                                    title: "La prueba que se trajo esta en estado <span style='color: #dc3545; font-weight: bold;'>REASIGNADA</span>, por favor verifique bien los datos antes de enviarla nuevamente.",
-                                    timeout: 100000
-                                });
-                            }
                             if (res.observacion == 'Alineacion eje 1') {
                                 $("#eje1").val(res.valor);
                                 validarRango(res.valor, 'alineacion', 'eje1');
@@ -217,11 +205,6 @@
                                 $("#eje5").val(res.valor);
                                 validarRango(res.valor, 'alineacion', 'eje5');
                             }
-                        });
-                    } else {
-                        Toast.fire({
-                            icon: "error",
-                            title: "No se encontraron registros."
                         });
                     }
 

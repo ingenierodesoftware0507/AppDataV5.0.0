@@ -224,22 +224,10 @@
                 },
                 success: function(data, textStatus, jqXHR) {
 
+                    avisarResultadoBusqueda(data, 6);
+
                     if (data.length > 0) {
                         $.each(data, function(i, res) {
-                            if (res.estado == 1) {
-                                Toast.fire({
-                                    icon: "info",
-                                    title: "La prueba que se trajo esta en estado <span style='color: #dc3545; font-weight: bold;'>RECHAZADA</span>, por favor verifique bien los datos antes de enviarla nuevamente.",
-                                    timeout: 100000
-                                });
-                            }
-                            if (res.estado == 9) {
-                                Toast.fire({
-                                    icon: "info",
-                                    title: "La prueba que se trajo esta en estado <span style='color: #dc3545; font-weight: bold;'>REASIGNADA</span>, por favor verifique bien los datos antes de enviarla nuevamente.",
-                                    timeout: 100000
-                                });
-                            }
                             if (res.observacion == 'Rllanta' || res.tiporesultado == "Rllanta")
                                 $("#ref_llanta").val(res.valor);
                             if (res.observacion == 'error_tiempo_nuevo' || res.tiporesultado == "error_tiempo_nuevo")
@@ -248,11 +236,6 @@
                                 $("#err_distancia").val(res.valor);
 
 
-                        });
-                    } else {
-                        Toast.fire({
-                            icon: "error",
-                            title: "No se encontraron registros."
                         });
                     }
 

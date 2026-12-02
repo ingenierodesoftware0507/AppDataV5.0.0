@@ -875,6 +875,8 @@
                     _token: $("input[name='_token']").val()
                 },
                 success: function(data, textStatus, jqXHR) {
+                    avisarResultadoBusqueda(data, 1);
+
                     if (data.length > 0) {
                         $.each(data, function(i, res) {
                             if (res.observacion == 'baja_izquierda')
@@ -896,11 +898,6 @@
 
 
 
-                        });
-                    } else {
-                        Toast.fire({
-                            icon: "error",
-                            title: "No se encontraron registros."
                         });
                     }
 

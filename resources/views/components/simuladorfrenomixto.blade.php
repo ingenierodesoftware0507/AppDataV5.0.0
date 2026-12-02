@@ -34,7 +34,7 @@
                                     id-desconectar="btnDesconectarSimuladorFrenoMotos"
                                     id-csrf="csrf_tokenSonometro" />
 
-                                <x-sim-presets-bar norma="NTC 4983 · eficacia ≥ 50%" :vehiculos="['automovil' => 'Automóvil', 'camioneta' => 'Camioneta / Campero', 'pickup' => 'Pick-up / Furgón', 'microbus' => 'Microbús / Buseta', 'camion' => 'Camión 2 ejes']" :modelos="['1997' => '1997 y anteriores', '2009' => '1998 – 2009', '2010' => '2010 en adelante']" />
+                                <x-sim-presets-bar norma="NTC 4983 · eficacia ≥ 50%" :vehiculos="['automovil' => 'Automóvil', 'camioneta' => 'Camioneta / Campero', 'pickup' => 'Pick-up / Furgón', 'microbus' => 'Microbús / Buseta', 'camion' => 'Camión 2 ejes', 'motocarro' => 'Motocarro', 'cuatrimoto' => 'Cuatrimoto']" :modelos="['1997' => '1997 y anteriores', '2009' => '1998 – 2009', '2010' => '2010 en adelante']" />
 
                                 <!-- Tipo de Prueba - Radio Buttons -->
                                 <div class="col-12 mb-3">
@@ -49,6 +49,24 @@
                                                             <option value="SI">SI</option>
                                                             <option value="NO" selected>NO</option>
 
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-sm-12 col-md-6 col-lg-6">
+                                                    <div class="input-group mb-3" style="align-content: center;">
+                                                        <label class="input-group-text" for="selMotocarroFreno">Motocarro</label>
+                                                        <select class="form-select" id="selMotocarroFreno" name="selMotocarroFreno">
+                                                            <option value="0" selected>NO</option>
+                                                            <option value="1">SI</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-sm-12 col-md-6 col-lg-6">
+                                                    <div class="input-group mb-3" style="align-content: center;">
+                                                        <label class="input-group-text" for="selCuatrimotoFreno">Cuatrimoto</label>
+                                                        <select class="form-select" id="selCuatrimotoFreno" name="selCuatrimotoFreno">
+                                                            <option value="0" selected>NO</option>
+                                                            <option value="1">SI</option>
                                                         </select>
                                                     </div>
                                                 </div>
@@ -352,8 +370,10 @@
             $("#sim_fuerza_aux_izq").val(Math.floor(res.valor / 9.81));
         if (res.observacion.trim() == 'FrenoAuxs eje 2 derecho' || res.observacion.trim() == 'FrenoAuxs eje 2 Derecho' || res.observacion.trim() == 'FrenoAuxs eje 7 derecho')
             $("#sim_fuerza_aux_der").val(Math.floor(res.valor / 9.81));
-
-        $("#btnCalcularDataSim").trigger("click");
+    }, {
+        // Sin limpiar quedarían ejes del vehículo anterior metidos en los cálculos (la alineación no se toca)
+        limpiar: () => $('[id^="sim_pesaje_eje_"], [id^="sim_freno_eje_"], [id^="sim_fuerza_aux_"], [id^="sim_desequilibrio_eje_"], [id^="sim_eficacia"]').val(''),
+        finalizar: () => $("#btnCalcularDataSim").trigger("click")
     });
     });
 </script>
@@ -380,7 +400,7 @@
             showConfirmButton: false,
             didOpen: () => Swal.showLoading()
         });
-        const sim_pesaje_eje_1_der = parseFloat($('#sim_pesaje_eje_1_der').val());
+                const sim_pesaje_eje_1_der = parseFloat($('#sim_pesaje_eje_1_der').val());
         const sim_freno_eje_1_der = parseFloat($('#sim_freno_eje_1_der').val());
         const sim_freno_eje_2_der = parseFloat($('#sim_freno_eje_2_der').val());
 
@@ -414,7 +434,7 @@
 
         return enviarDatosAlTableroGenerico('frenomixto', 'iniciar-freno', datos, {
             onExito: () => {
-                conectarfrenometro = true;
+                simuladorConectadoFrenoMotos = true;
                 setBotonesConectadoFrenoMotos(true);
             },
             onDesconectado: () => setDesconectadoFrenoMotos()
@@ -445,14 +465,15 @@
         }
 
         // Pesado solo si el usuario lo marcó. Sin nada guardado (primer uso) es liviano, igual que el select.
-        const vehiculoPesado = localStorage.getItem("vehiculopesado") == "SI";
+        // El motocarro usa los divisores de freno de liviano y se pesa en la báscula (ver pesaPorSuspension).
+        const vehiculoPesado = esVehiculoPesado();
 
         // dato de informacion de bascula
         let canalbasculaDER = "";
         let divisorbasculaDER = "";
         let canalbasculaIZQ = "";
         let divisorbasculaIZQ = "";
-        if (!vehiculoPesado) {
+        if (pesaPorSuspension(configBascula)) {
             // El vehículo liviano se pesa en la suspensión; si no hay configuración queda vacío y el pesaje avisa
             if (configSuspension) {
                 canalbasculaDER = configSuspension.canalEntradaAnalogicaDERSus;
@@ -497,7 +518,7 @@
                     Toast.fire({
                         icon: "warning",
                         title: "⚠️ SIN INFORMACIÓN",
-                        text: `No se encontró la configuración de ${vehiculoPesado ? 'báscula' : 'suspensión'} para pesar, comuniquese con el administrador del sistema.`,
+                        text: `No se encontró la configuración de ${pesaPorSuspension(configBascula) ? 'suspensión' : 'báscula'} para pesar, comuniquese con el administrador del sistema.`,
                         timer: 6000
                     });
                     break;
@@ -515,6 +536,7 @@
                 } else {
                     valorpesoizquiero = valores.izq / divisorbasculaIZQ;
                 }
+                if (!valoresEnviables({ 'peso izquierdo': valorpesoizquiero, 'peso derecho': valorpesoderecho })) break;
                 enviarDatosAlTableroFrenoMotos('recibir-peso', {
                     celdapesoizquierda: canalbasculaIZQ,
                     celdapesoderecha: canalbasculaDER,
@@ -543,6 +565,7 @@
                 } else {
                     valorfrenoizquierdo = valores.izq / divisorfrenoIZQ;
                 }
+                if (!valoresEnviables({ 'fuerza izquierda': valorfrenoizquierdo, 'fuerza derecha': valorfrenoderecho })) break;
                 enviarDatosAlTableroFrenoMotos('recibir-fuerza', {
                     celdafuerzaizquierda: canalfrenoIZQ,
                     celdafuerzaderecha: canalfrenoDER,
@@ -597,7 +620,7 @@
     async function enviarDatosAlTableroFrenoMotos(url, datos) {
         return enviarDatosAlTableroGenerico('frenomixto', url, datos, {
             onExito: () => {
-                conectarfrenometro = true;
+                simuladorConectadoFrenoMotos = true;
                 setBotonesConectadoFrenoMotos(true);
             },
             onDesconectado: () => setDesconectadoFrenoMotos()
@@ -620,9 +643,11 @@
             return;
         }
 
-        // dato de informacion de bascula
-        const canalbasculaDER = configBascula.canalEntradaAnalogicaDER0Bas;
-        const canalbasculaIZQ = configBascula.canalEntradaAnalogicaIZQ0Bas;
+        // Se limpian los mismos canales en los que se escribió el peso: el liviano se pesa en la suspensión
+        const configSuspension = obtenerPrimeraConfig('livianos', 'suspension');
+        const usaSuspension = pesaPorSuspension(configBascula) && configSuspension;
+        const canalbasculaDER = usaSuspension ? configSuspension.canalEntradaAnalogicaDERSus : configBascula.canalEntradaAnalogicaDER0Bas;
+        const canalbasculaIZQ = usaSuspension ? configSuspension.canalEntradaAnalogicaIZQSus : configBascula.canalEntradaAnalogicaIZQ0Bas;
 
 
 
@@ -646,16 +671,11 @@
             });
 
             const resultado = await parsearRespuestaTablero(response);
-            conectarfrenometro = true;
+            simuladorConectadoFrenoMotos = true;
             setEstadoBadge(true);
             setBotonesConectadoFrenoMotos(true);
 
-            Toast.fire({
-                icon: "success",
-                title: "✅ Datos enviados",
-                text: resultado.escritos ?
-                    `Registros escritos: ${resultado.escritos}` : "Los valores fueron enviados al tablero"
-            });
+            avisarEnvio('Dato tomado', 'Peso y fuerza');
 
             return resultado;
 
@@ -725,6 +745,14 @@
     $("#btnCalcularDataSim").click(function(ev) {
         ev.preventDefault()
         document.getElementById("btn-guardar").disabled = false;
+        if (esMotocarro()) {
+            calcularDatosMotocarro();
+            return;
+        }
+        if (esCuatrimoto()) {
+            calcularDatosCuatrimoto();
+            return;
+        }
         var sumFuerza = parseFloat($("#sim_freno_eje_1_der").val()) + parseFloat($("#sim_freno_eje_1_izq").val()) + parseFloat($(
             "#sim_freno_eje_2_der").val()) + parseFloat($("#sim_freno_eje_2_izq").val())
         var peso = parseFloat($("#sim_pesaje_eje_1_der").val()) + parseFloat($("#sim_pesaje_eje_1_izq").val()) + parseFloat($(
@@ -837,6 +865,164 @@
 
 
 
+    // ─── Modo motocarro ───────────────────────────────────────────────────────────
+    // Igual que la vista Frenometro Motocarro: eje 1 una sola rueda (derecha), eje 2 izq/der, fuerza auxiliar,
+    // desequilibrio solo del eje 2 y sin alineación. Freno con divisores de liviano; peso en báscula (ver pesaPorSuspension).
+    const CLAVE_MOTOCARRO_FRENO = 'motocarro_freno';
+
+    function esMotocarro() {
+        return $('#selMotocarroFreno').val() === '1';
+    }
+
+    // Cuatrimoto: tipo de vehículo 3 en la app de pista; 2 ejes con 2 ruedas cada uno (topología 2-2), fuerza auxiliar,
+    // desequilibrio en ambos ejes y sin alineación. Freno con divisores de liviano; peso en báscula como el motocarro.
+    const CLAVE_CUATRIMOTO_FRENO = 'cuatrimoto_freno';
+
+    function esCuatrimoto() {
+        return $('#selCuatrimotoFreno').val() === '1';
+    }
+
+    // Motocarro o cuatrimoto (tipo 3 en la app de pista)
+    function esTipo3() {
+        return esMotocarro() || esCuatrimoto();
+    }
+
+    function esVehiculoPesado() {
+        return !esTipo3() && localStorage.getItem("vehiculopesado") == "SI";
+    }
+
+    // Dónde se pesa. Liviano: suspensión. Pesado: báscula. Motocarro/cuatrimoto: báscula (como la app de pista, que los
+    // trata como moto y no usa suspensión), salvo que la báscula tenga activo 'Pesaje de motocarro por suspensión'.
+    function pesaPorSuspension(configBascula) {
+        if (esTipo3()) {
+            const v = String(configBascula && configBascula.pesajeMotocarroSuspension).trim().toLowerCase();
+            return ['1', 'true', 'si', 'sí'].includes(v);
+        }
+        return !esVehiculoPesado();
+    }
+
+    // Campos que el motocarro no usa
+    function camposNoUsadosMotocarro() {
+        // Cuatrimoto: usa ambos lados del eje 1; solo se descartan ejes 3–5 y alineación
+        const ids = esMotocarro() ? ['sim_pesaje_eje_1_izq', 'sim_freno_eje_1_izq', 'sim_desequilibrio_eje_1'] : [];
+        for (let e = 3; e <= 5; e++) {
+            ids.push('sim_pesaje_eje_' + e + '_izq', 'sim_pesaje_eje_' + e + '_der',
+                'sim_freno_eje_' + e + '_izq', 'sim_freno_eje_' + e + '_der', 'sim_desequilibrio_eje_' + e);
+        }
+        for (let e = 1; e <= 5; e++) ids.push('sim_alineacion_eje_' + e);
+        return ids;
+    }
+
+    function aplicarModoMotocarro() {
+        const moto = esMotocarro();
+        const tipo3 = esTipo3();
+        const ocultar = (el, oculto) => el && el.classList.toggle('d-none', oculto);
+
+        ocultar(document.getElementById('sim_alineacion_eje_1').closest('.seccion'), tipo3);
+        for (let e = 3; e <= 5; e++) {
+            ocultar(document.querySelector('.eje-chip[data-grupo="pesaje_eje_' + e + '"]'), tipo3);
+            ocultar(document.querySelector('.eje-chip[data-grupo="freno_eje_' + e + '"]'), tipo3);
+            ocultar(document.getElementById('sim_desequilibrio_eje_' + e).closest('.stat-chip'), tipo3);
+        }
+        // Solo el motocarro tiene el eje 1 de una rueda
+        ocultar(document.getElementById('sim_pesaje_eje_1_izq').closest('.eje-input'), moto);
+        ocultar(document.getElementById('sim_freno_eje_1_izq').closest('.eje-input'), moto);
+        ocultar(document.getElementById('sim_desequilibrio_eje_1').closest('.stat-chip'), moto);
+
+        document.querySelectorAll('#collapseConexionSimuladorSonometro .seccion-sub').forEach(function(s) {
+            if (/ejes$/.test(s.textContent.trim())) s.textContent = tipo3 ? '2 ejes' : '5 ejes';
+        });
+
+        // Motocarro y cuatrimoto siempre son livianos: el selector de pesado no aplica
+        $('.vehiculopesado').prop('disabled', tipo3);
+
+        if (tipo3) {
+            camposNoUsadosMotocarro().forEach(function(id) {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+        }
+    }
+
+    function calcularDatosMotocarro() {
+        const v = id => parseFloat($('#' + id).val());
+        const sumFuerza = v('sim_freno_eje_1_der') + v('sim_freno_eje_2_der') + v('sim_freno_eje_2_izq');
+        const peso = v('sim_pesaje_eje_1_der') + v('sim_pesaje_eje_2_der') + v('sim_pesaje_eje_2_izq');
+        const auxiliar = v('sim_fuerza_aux_der') + v('sim_fuerza_aux_izq');
+
+        const der = v('sim_freno_eje_2_der');
+        const izq = v('sim_freno_eje_2_izq');
+        const mayor = Math.max(der, izq);
+        const des2 = ((mayor - Math.min(der, izq)) / mayor) * 100;
+        $('#sim_desequilibrio_eje_2').val(des2.toFixed(2));
+        validarRango(des2.toFixed(2), 'frenos', 'sim_desequilibrio_eje_2');
+
+        const efiTotal = (sumFuerza / peso) * 100;
+        $('#sim_eficaciatotal').val(efiTotal.toFixed(2));
+        validarRango(efiTotal.toFixed(2), 'frenos', 'sim_eficaciatotal');
+
+        const efiAux = (auxiliar / peso) * 100;
+        $('#sim_eficaciaauxiliar').val(efiAux.toFixed(2));
+        validarRango(efiAux.toFixed(2), 'frenos', 'sim_eficaciaauxiliar');
+
+        Toast.fire({
+            icon: "info",
+            text: "Este valor representa un promedio calculado, debido a que durante el transcurso de la prueba se aplican variaciones dinámicas para simular un comportamiento en tiempo real.",
+            timer: 6500
+        });
+    }
+
+    // Cuatrimoto: ambos ejes con dos ruedas. Eficacia total con las 4 fuerzas, auxiliar sobre el peso total,
+    // desequilibrio en ambos ejes.
+    function calcularDatosCuatrimoto() {
+        const v = id => parseFloat($('#' + id).val());
+        const sumFuerza = v('sim_freno_eje_1_izq') + v('sim_freno_eje_1_der') + v('sim_freno_eje_2_izq') + v('sim_freno_eje_2_der');
+        const peso = v('sim_pesaje_eje_1_izq') + v('sim_pesaje_eje_1_der') + v('sim_pesaje_eje_2_izq') + v('sim_pesaje_eje_2_der');
+        const auxiliar = v('sim_fuerza_aux_der') + v('sim_fuerza_aux_izq');
+
+        [1, 2].forEach(function(e) {
+            const der = v('sim_freno_eje_' + e + '_der');
+            const izq = v('sim_freno_eje_' + e + '_izq');
+            const mayor = Math.max(der, izq);
+            const des = ((mayor - Math.min(der, izq)) / mayor) * 100;
+            $('#sim_desequilibrio_eje_' + e).val(des.toFixed(2));
+            validarRango(des.toFixed(2), 'frenos', 'sim_desequilibrio_eje_' + e);
+        });
+
+        const efiTotal = (sumFuerza / peso) * 100;
+        $('#sim_eficaciatotal').val(efiTotal.toFixed(2));
+        validarRango(efiTotal.toFixed(2), 'frenos', 'sim_eficaciatotal');
+
+        const efiAux = (auxiliar / peso) * 100;
+        $('#sim_eficaciaauxiliar').val(efiAux.toFixed(2));
+        validarRango(efiAux.toFixed(2), 'frenos', 'sim_eficaciaauxiliar');
+
+        Toast.fire({
+            icon: "info",
+            text: "Este valor representa un promedio calculado, debido a que durante el transcurso de la prueba se aplican variaciones dinámicas para simular un comportamiento en tiempo real.",
+            timer: 6500
+        });
+    }
+
+    // Motocarro y cuatrimoto son excluyentes
+    $('#selMotocarroFreno').on('change', function() {
+        localStorage.setItem(CLAVE_MOTOCARRO_FRENO, $(this).val());
+        if ($(this).val() === '1' && esCuatrimoto()) {
+            $('#selCuatrimotoFreno').val('0');
+            localStorage.setItem(CLAVE_CUATRIMOTO_FRENO, '0');
+        }
+        aplicarModoMotocarro();
+    });
+
+    $('#selCuatrimotoFreno').on('change', function() {
+        localStorage.setItem(CLAVE_CUATRIMOTO_FRENO, $(this).val());
+        if ($(this).val() === '1' && esMotocarro()) {
+            $('#selMotocarroFreno').val('0');
+            localStorage.setItem(CLAVE_MOTOCARRO_FRENO, '0');
+        }
+        aplicarModoMotocarro();
+    });
+
     function setBotonesConectadoFrenoMotos(conectado) {
         $('#btnConectarSimuladorFrenoMotos').prop('disabled', conectado);
         $('.btn-enviar').prop('disabled', !conectado);
@@ -909,7 +1095,9 @@
                 // Chip de doble valor (Pesaje / Fuerzas / Aux)
                 const inputIzq = chip.querySelector('input[id$="_izq"]');
                 const inputDer = chip.querySelector('input[id$="_der"]');
-                const izq = inputIzq ? inputIzq.value : '';
+                // Motocarro: el eje 1 tiene una sola rueda (derecha); la izquierda se envía en 0
+                const ejeUnaRueda = esMotocarro() && (grupo === 'pesaje_eje_1' || grupo === 'freno_eje_1');
+                const izq = ejeUnaRueda ? '0' : (inputIzq ? inputIzq.value : '');
                 const der = inputDer ? inputDer.value : '';
 
                 if (izq === '' || der === '') {
@@ -964,9 +1152,26 @@
 <script>
 SimPresets.init({
     key: 'frenos_mixto',
+    exclude: ['selMotocarroFreno', 'selCuatrimotoFreno'],   // se recuerdan aparte y aplican el modo al cargar
     aplicar: function (veh, mod) {
+        // El tipo de vehículo Motocarro/Cuatrimoto activa su modo; cualquier otro los desactiva
+        const moto = veh === 'motocarro';
+        const cuatri = veh === 'cuatrimoto';
+        if (($('#selMotocarroFreno').val() === '1') !== moto) {
+            $('#selMotocarroFreno').val(moto ? '1' : '0').trigger('change');
+        }
+        if (($('#selCuatrimotoFreno').val() === '1') !== cuatri) {
+            $('#selCuatrimotoFreno').val(cuatri ? '1' : '0').trigger('change');
+        }
+        const out = aplicarPresetFreno(veh, mod);
+        // Motocarro/cuatrimoto: los campos que no usan quedan vacíos
+        if (esTipo3()) camposNoUsadosMotocarro().forEach(function (id) { out[id] = ''; });
+        return out;
+    }
+});
+function aplicarPresetFreno(veh, mod) {
         // Peso por rueda [eje1, eje2] en kg
-        const pesos = { automovil: [258, 196], camioneta: [338, 298], pickup: [378, 415], microbus: [595, 890], camion: [1490, 2780] };
+        const pesos = { automovil: [258, 196], camioneta: [338, 298], pickup: [378, 415], microbus: [595, 890], camion: [1490, 2780], motocarro: [130, 105], cuatrimoto: [90, 110] };
         const efi = { 1997: 0.56, 2009: 0.63, 2010: 0.70 }[mod];   // eficacia objetivo (mín. 50%)
         const p = pesos[veh];
         const out = {};
@@ -981,10 +1186,18 @@ SimPresets.init({
             out['sim_freno_eje_' + e + '_izq'] = f; out['sim_freno_eje_' + e + '_der'] = Math.round(f * 0.96);
             out['sim_alineacion_eje_' + e] = (e === 1 ? 4.5 : 5.5);
         });
-        const total = p.reduce((a, b) => a + b * 2, 0);
+        // Motocarro: eje 1 con una sola rueda
+        const total = veh === 'motocarro' ? p[0] + p[1] * 2 : p.reduce((a, b) => a + b * 2, 0);
         const aux = Math.round(total * 0.14);   // auxiliar ≥ 18% entre ambos lados
         out.sim_fuerza_aux_izq = aux; out.sim_fuerza_aux_der = Math.round(aux * 0.98);
         return out;
-    }
+}
+
+// Restaura el modo motocarro. Se registra después de SimPresets.init para correr tras su restauración
+// de datos (que podría devolver valores en campos que el motocarro no usa).
+window.addEventListener('load', function () {
+    if (localStorage.getItem(CLAVE_MOTOCARRO_FRENO) === '1') $('#selMotocarroFreno').val('1');
+    else if (localStorage.getItem(CLAVE_CUATRIMOTO_FRENO) === '1') $('#selCuatrimotoFreno').val('1');
+    aplicarModoMotocarro();
 });
 </script>

@@ -185,8 +185,10 @@
                 $("#sim_pesaje_eje_1").val(Math.floor(res.valor / 9.81));
             if (res.observacion == 'Pesaje eje 2 derecho' || res.observacion == 'Pesaje eje 2 Derecho')
                 $("#sim_pesaje_eje_2").val(Math.floor(res.valor / 9.81));
-
-            $("#btnCalcularDataSim").trigger("click");
+        }, {
+            // Sin limpiar quedarían datos de la moto anterior metidos en los cálculos
+            limpiar: () => $('[id^="sim_pesaje_eje_"], [id^="sim_freno_eje_"], #sim_eficaciatotal').val(''),
+            finalizar: () => $("#btnCalcularDataSim").trigger("click")
         });
     });
 </script>
@@ -245,7 +247,7 @@
 
         return enviarDatosAlTableroGenerico('frenomotos', 'iniciar-freno', datos, {
             onExito: () => {
-                conectarfrenometro = true;
+                simuladorConectadoFrenoMotos = true;
                 setBotonesConectadoFrenoMotos(true);
             },
             onDesconectado: () => setDesconectadoFrenoMotos()
@@ -281,6 +283,7 @@
             case 'pesaje_eje_1':
             case 'pesaje_eje_2':
                 let valorpesoenviar = valor / divisorbasculaDER;
+                if (!valoresEnviables({ 'peso': valorpesoenviar })) break;
                 enviarDatosAlTableroFrenoMotos('recibir-peso', {
                     celdapesomoto: canalbasculaDER,
                     valpeso: valorpesoenviar
@@ -293,6 +296,7 @@
                 console.log('divisorfrenoDER:', divisorfrenoDER);
                 let valorfrenoenviar = valor / divisorfrenoDER;
                 console.log(valorfrenoenviar)
+                if (!valoresEnviables({ 'fuerza': valorfrenoenviar })) break;
                 enviarDatosAlTableroFrenoMotos('recibir-fuerza', {
                     celdafreno: canalfrenoDER,
                     valfreno: valorfrenoenviar
@@ -309,7 +313,7 @@
     async function enviarDatosAlTableroFrenoMotos(url, datos) {
         return enviarDatosAlTableroGenerico('frenomotos', url, datos, {
             onExito: () => {
-                conectarfrenometro = true;
+                simuladorConectadoFrenoMotos = true;
                 setBotonesConectadoFrenoMotos(true);
             },
             onDesconectado: () => setDesconectadoFrenoMotos()
@@ -349,16 +353,11 @@
             });
 
             const resultado = await parsearRespuestaTablero(response);
-            conectarfrenometro = true;
+            simuladorConectadoFrenoMotos = true;
             setEstadoBadge(true);
             setBotonesConectadoFrenoMotos(true);
 
-            Toast.fire({
-                icon: "success",
-                title: "✅ Datos enviados",
-                text: resultado.escritos ?
-                    `Registros escritos: ${resultado.escritos}` : "Los valores fueron enviados al tablero"
-            });
+            avisarEnvio('Dato tomado', 'Peso y fuerza');
 
             return resultado;
 
@@ -467,14 +466,28 @@
             const grupo = this.dataset.grupo;
             const chip = this.closest('.eje-chip');
             const input = chip ? chip.querySelector('input[type="number"]') : null;
-            const valor = input ? input.value : 'No encontrado';
+            const valor = input ? input.value : '';
+
+            if (valor === '') {
+                Toast.fire({
+                    icon: 'warning',
+                    title: '⚠️ Campo vacío',
+                    text: 'Ingrese un valor antes de enviar'
+                });
+                return;
+            }
 
             console.log(`Enviando dato del grupo: ${grupo}, valor: ${valor}`);
 
             enviarDatofrenometro(grupo, valor);
 
-            this.innerHTML = '<i class="bi bi-check-circle"></i>';
-            this.className = 'btn btn-success btn-sm w-10';
+            // Confirmación temporal sin quitar 'btn-enviar': así el botón se deshabilita al desconectar
+            this.innerHTML = '<i class="bi bi-check-circle-fill"></i>';
+            this.classList.add('enviado');
+            setTimeout(() => {
+                this.innerHTML = '<i class="bi bi-arrow-up-circle-fill"></i>';
+                this.classList.remove('enviado');
+            }, 1500);
         });
     });
 </script>

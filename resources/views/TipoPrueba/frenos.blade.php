@@ -435,13 +435,12 @@
             // console.log(`📌 Vista: ${document.querySelector('.section-title h2')?.textContent}, Tiempo cargado: ${tiempoGuardado} minutos`);
         }
         // Los datos de la pista vienen del servidor (se piden una sola vez para todos los dispositivos)
-        if (await asegurarIPsLinea('livianos')) {
-            obtenerArchivoDesencriptado('livianos', 'freno');
-            obtenerArchivoDesencriptado('livianos', 'bascula');
-            obtenerArchivoDesencriptado('livianos', 'alineador');
-            obtenerArchivoDesencriptado('livianos', 'suspension');
-
-        }
+        await asegurarIPsLinea('livianos');
+        // La configuración se descarga en cada carga: un cambio de divisor o canal aplica sin cambiar las IPs.
+        // La báscula no se pide aparte: 'freno' carga la que tiene asociada (idbascula).
+        obtenerArchivoDesencriptado('livianos', 'freno');
+        obtenerArchivoDesencriptado('livianos', 'alineador');
+        obtenerArchivoDesencriptado('livianos', 'suspension');
 
         if (localStorage.getItem("vehiculopesado") == "SI") {
             $(".vehiculopesado").val("SI");
@@ -635,22 +634,10 @@
                 },
                 success: function(data, textStatus, jqXHR) {
 
+                    avisarResultadoBusqueda(data, 7);
+
                     if (data.length > 0) {
                         $.each(data, function(i, res) {
-                            if (res.estado == 1) {
-                                Toast.fire({
-                                    icon: "info",
-                                    title: "La prueba que se trajo esta en estado <span style='color: #dc3545; font-weight: bold;'>RECHAZADA</span>, por favor verifique bien los datos antes de enviarla nuevamente.",
-                                    timeout: 100000
-                                });
-                            }
-                            if (res.estado == 9) {
-                                Toast.fire({
-                                    icon: "info",
-                                    title: "La prueba que se trajo esta en estado <span style='color: #dc3545; font-weight: bold;'>REASIGNADA</span>, por favor verifique bien los datos antes de enviarla nuevamente.",
-                                    timeout: 100000
-                                });
-                            }
                             if (res.observacion.trim() == 'Frenos eje 1 izquierdo' || res
                                 .observacion.trim() == 'Frenos eje 1 Izquierdo')
                                 $("#fuerza1i").val(res.valor);
@@ -725,11 +712,6 @@
                                 $("#fuerzaauxd").val(res.valor);
 
 
-                        });
-                    } else {
-                        Toast.fire({
-                            icon: "error",
-                            title: "No se encontraron registros."
                         });
                     }
 

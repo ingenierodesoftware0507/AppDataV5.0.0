@@ -336,12 +336,10 @@
             setEstadoBadge(true);
             setBotonesConectado(true);
 
-            if (!silencioso) {
-                ToastOpacimetroOpacimetro.fire({
-                    icon: "success",
-                    title: "✅ Conectado al tablero"
-                });
-            }
+            const modo = $('#rpmCruceroOpacimetro').is(':checked') ? 'CRUCERO' : 'RALENTI';
+            avisarEnvio(`RPM ${modo}`,
+                `RPM: ${datos.rpm_ralenti} · Opacidad: ${datos.valopa} % · Temperatura: ${datos.temperatura} °C`,
+                ToastOpacimetroOpacimetro);
             return true;
 
         } catch (error) {
@@ -405,10 +403,7 @@
 
             await parsearRespuestaTablero(response);
 
-            ToastOpacimetroOpacimetro.fire({
-                icon: "success",
-                title: "Escalización realizada"
-            });
+            avisarEnvio('Escalización', 'Orden enviada al opacímetro', ToastOpacimetroOpacimetro);
 
         } catch (error) {
             mostrarErrorTablero(error, 'escalizacion');
@@ -439,10 +434,7 @@
 
             await parsearRespuestaTablero(response);
 
-            ToastOpacimetroOpacimetro.fire({
-                icon: "success",
-                title: "Cero realizado"
-            });
+            avisarEnvio('Cero', 'Orden enviada al opacímetro', ToastOpacimetroOpacimetro);
 
         } catch (error) {
             mostrarErrorTablero(error, 'escalizacion');

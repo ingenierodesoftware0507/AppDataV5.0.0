@@ -184,6 +184,7 @@
             simuladorConectadoSonometro = true;
             setEstadoBadge(true);
             setBotonesConectado(true);
+            avisarEnvio('Ruido', `${datos.valson} dB`);
             return true;
         } catch (error) {
             mostrarErrorTablero(error, 'iniciarCaptador');
@@ -234,13 +235,7 @@
             });
              const resultado = await parsearRespuestaTablero(response);
 
-             Toast.fire({
-                icon: "success",
-                title: "✅ Datos enviados",
-                text: resultado.escritos
-                    ? `Registros escritos: ${resultado.escritos}`
-                    : "Los valores fueron enviados al tablero"
-            });
+            avisarEnvio('Ruido', `${datos.valson} dB`);
             // pruebainiciadaOpacimetro = true;
             return resultado;
         } catch (error) {

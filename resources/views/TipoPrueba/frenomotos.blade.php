@@ -182,12 +182,10 @@
             grupoPesaje2.style.display = 'none';
         }
         // Los datos de la pista vienen del servidor (se piden una sola vez para todos los dispositivos)
-        if (await asegurarIPsLinea('motos')) {
-            obtenerArchivoDesencriptado('motos', 'freno');
-            obtenerArchivoDesencriptado('motos', 'bascula');
-            
-
-        }
+        await asegurarIPsLinea('motos');
+        // La configuración se descarga en cada carga: un cambio de divisor o canal aplica sin cambiar las IPs.
+        // La báscula no se pide aparte: 'freno' carga la que tiene asociada (idbascula).
+        obtenerArchivoDesencriptado('motos', 'freno');
         // document.getElementById("btn-guardar").disabled = true;
     });
 
@@ -334,23 +332,11 @@
                 },
                 success: function(data, textStatus, jqXHR) {
 
+                    avisarResultadoBusqueda(data, 7);
+
                     if (data.length > 0) {
                         $.each(data, function(i, res) {
                             console.log(data);
-                            if (res.estado == 1) {
-                                Toast.fire({
-                                    icon: "info",
-                                    title: "La prueba que se trajo esta en estado <span style='color: #dc3545; font-weight: bold;'>RECHAZADA</span>, por favor verifique bien los datos antes de enviarla nuevamente.",
-                                    timeout: 100000
-                                });
-                            }
-                            if (res.estado == 9) {
-                                Toast.fire({
-                                    icon: "info",
-                                    title: "La prueba que se trajo esta en estado <span style='color: #dc3545; font-weight: bold;'>REASIGNADA</span>, por favor verifique bien los datos antes de enviarla nuevamente.",
-                                    timeout: 100000
-                                });
-                            }
                             if (res.observacion.trim() == 'Frenos eje 1 derecho' || res
                                 .observacion.trim() == 'Frenos eje 1 Derecho')
                                 $("#fuerza1d").val(res.valor);
@@ -370,11 +356,6 @@
 
 
 
-                        });
-                    } else {
-                        Toast.fire({
-                            icon: "error",
-                            title: "No se encontraron registros."
                         });
                     }
 

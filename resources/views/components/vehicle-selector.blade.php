@@ -4,46 +4,80 @@
         text-align: center;
     }
 
+    /* Placa colombiana: lámina amarilla reflectiva con borde y letras en relieve */
     .placa-destacada {
-        background: linear-gradient(135deg, #ffcc00 0%, #ff9900 100%);
-        border: 3px solid #003366;
-        border-radius: 10px;
-        padding: 10px 20px;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        background: linear-gradient(168deg, #ffe14d 0%, #ffd100 45%, #f2bd00 100%);
+        border: 2px solid #8a8a8a;
+        border-radius: 12px;
+        padding: 5px;
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.8);
         position: relative;
         display: inline-block;
         margin-bottom: 5px;
     }
 
+    .placa-marco {
+        border: 3px solid #111111;
+        border-radius: 7px;
+        padding: 4px 14px 3px;
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+
     .placa-texto {
         background: transparent !important;
         border: none !important;
-        font-family: 'Arial Black', 'Arial Bold', sans-serif;
-        font-size: 1.8rem;
-        font-weight: 900;
-        color: #003366;
-        letter-spacing: 3px;
+        font-family: 'Bahnschrift Condensed', 'Bahnschrift', 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
+        font-stretch: condensed;
+        font-size: 2.7rem;
+        font-weight: 700;
+        line-height: 1;
+        height: auto;
+        color: #111111;
+        letter-spacing: 4px;
         text-align: center;
-        text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.5);
+        text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.55), 1px 2px 1px rgba(255, 255, 255, 0.75);
         width: 200px;
+        padding: 0 0 0 4px; /* compensa el espacio que deja la última letra */
     }
 
     .placa-texto:disabled {
         background: transparent !important;
-        color: #003366 !important;
+        color: #111111 !important;
         opacity: 1 !important;
     }
+
+    .placa-pais {
+        font-family: 'Bahnschrift', Arial, sans-serif;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #111111;
+        letter-spacing: 5px;
+        padding-left: 5px;
+        line-height: 1.1;
+    }
+
+    /* Tornillos de fijación */
+    .placa-tornillo {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #ffffff 0%, #b5b5b5 45%, #5c5c5c 100%);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+        top: 13px;
+        z-index: 1;
+    }
+
+    .placa-tornillo.izq { left: 15px; }
+    .placa-tornillo.der { right: 15px; }
 
     /* Efecto de brillo */
     .placa-destacada::before {
         content: '';
         position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 50%;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 100%);
-        border-radius: 7px 7px 0 0;
+        inset: 0;
+        background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.28) 46%, transparent 62%);
+        border-radius: 10px;
         pointer-events: none;
     }
 
@@ -145,8 +179,13 @@
     <div class="col-md-12 text-center">
         <div class="placa-destacada-container">
             <div class="placa-destacada">
-                <input type="text" name="Vplaca" class="form-control Vplaca placa-texto" id="floatingInput"
-                    placeholder="" disabled style="text-transform: uppercase;">
+                <span class="placa-tornillo izq"></span>
+                <span class="placa-tornillo der"></span>
+                <div class="placa-marco">
+                    <input type="text" name="Vplaca" class="form-control Vplaca placa-texto" id="floatingInput"
+                        placeholder="" disabled style="text-transform: uppercase;">
+                    <div class="placa-pais">COLOMBIA</div>
+                </div>
             </div>
 
             <input type="hidden" name="idprueba" id="idprueba" class="form-control">

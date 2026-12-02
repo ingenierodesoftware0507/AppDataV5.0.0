@@ -76,6 +76,10 @@ Route::middleware('sesion')->group(function () {
     Route::resource('cap', Ccaptador::class)->only(['index'])->middleware('modulo:simcapmot,simcapliv');
 
     Route::post('/buscarvehiculo', [Cprincipal::class, 'getVehiculo']);
+    Route::post('/buscar_similares', [Cprincipal::class, 'buscar_similares']);
+    // Catálogos para el buscador de marca y línea del modal de datos similares
+    Route::get('/catalogo_marcas', [Cprincipal::class, 'catalogoMarcas']);
+    Route::get('/catalogo_lineas', [Cprincipal::class, 'catalogoLineas']);
 
     Route::post('/getMaquina', [Cprincipal::class, 'getMaquina']);
     // Periféricos asociados a un equipo de gases u opacidad (SPEC 08)

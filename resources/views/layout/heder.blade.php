@@ -17,7 +17,7 @@
     <!-- Fuente + estilos compartidos de los paneles de simulador -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/css/panel-pruebas.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/panel-pruebas.css') }}?v={{ filemtime(public_path('assets/css/panel-pruebas.css')) }}">
 
     <style>
         * {
@@ -689,72 +689,6 @@
             margin-bottom: 0;
         }
 
-        #visor-simulador .form-floating>.form-control {
-            height: 42px;
-            padding: 0.5rem 0.75rem;
-            font-size: 13px;
-            border-radius: 6px;
-            border: 1px solid #ddd;
-        }
-
-        #visor-simulador .form-floating>label {
-            padding: 0.5rem 0.75rem;
-            font-size: 11px;
-            color: #666;
-        }
-
-        #visor-simulador .btn-group .btn {
-            padding: 8px 12px;
-            font-size: 13px;
-            border-radius: 6px;
-        }
-
-        #visor-simulador .btn-outline-warning {
-            color: #856404;
-            border-color: #ffc107;
-        }
-
-        #visor-simulador .btn-outline-warning:hover,
-        #visor-simulador .btn-check:checked+.btn-outline-warning {
-            background-color: #ffc107;
-            color: #333;
-        }
-
-        #visor-simulador .btn-outline-success {
-            color: #2c5f2d;
-            border-color: #28a745;
-        }
-
-        #visor-simulador .btn-outline-success:hover,
-        #visor-simulador .btn-check:checked+.btn-outline-success {
-            background-color: #28a745;
-            color: white;
-        }
-
-        #visor-simulador .btn-success,
-        #visor-simulador .btn-danger,
-        #visor-simulador .btn-warning {
-            padding: 8px 12px;
-            font-size: 13px;
-            border-radius: 6px;
-        }
-
-        #visor-simulador .btn-success {
-            background-color: #2c5f2d;
-            border-color: #2c5f2d;
-        }
-
-        #visor-simulador .btn-danger {
-            background-color: #9e2a2a;
-            border-color: #9e2a2a;
-        }
-
-        #visor-simulador .btn-warning {
-            background-color: #e6a017;
-            border-color: #e6a017;
-            color: white;
-        }
-
         #visor-simulador .badge {
             padding: 5px 12px;
             font-size: 12px;
@@ -775,33 +709,10 @@
             padding: 8px !important;
         }
 
-        /* Alinear botones con inputs */
-        #visor-simulador .btn-enviar {
-            height: 42px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
         /* Compactar espaciado en móviles */
         @media (max-width: 768px) {
             #visor-simulador .card-body {
                 padding: 8px;
-            }
-
-            #visor-simulador .form-floating>.form-control {
-                height: 38px;
-                font-size: 12px;
-            }
-
-            #visor-simulador .btn {
-                font-size: 12px;
-                padding: 6px 10px;
-            }
-
-            #visor-simulador .btn-enviar {
-                height: 38px;
-                margin-top: 0;
             }
 
             .row.g-2 {
