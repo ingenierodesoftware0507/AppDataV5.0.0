@@ -344,3 +344,714 @@
         max-width: 320px;
     }
 }
+
+/* ── Ventana "Buscar Datos": el campo es una placa ─────────────────────────
+   Se abre desde inicializarBusquedaDatos() en responseserver.js. */
+.swal2-popup.swal-placa {
+    border-radius: 18px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.swal2-popup.swal-placa .swal2-html-container {
+    color: #6B7280;
+    font-size: .95rem;
+}
+
+.swal2-popup.swal-placa .swal2-input {
+    width: calc(100% - 3rem);
+    max-width: 300px;
+    height: 92px;
+    margin: 1.4rem auto .6rem;
+    padding: 0 8px 14px;
+    border: 2px solid #111827;
+    border-radius: 9px;
+    /* El anillo amarillo es el borde exterior de la placa; el texto COLOMBIA va de fondo */
+    background: #FFD100 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='14'%3E%3Ctext x='83' y='11' text-anchor='middle' font-family='Arial' font-size='11' font-weight='700' letter-spacing='6' fill='%23111827'%3ECOLOMBIA%3C/text%3E%3C/svg%3E") no-repeat center bottom 7px;
+    box-shadow: 0 0 0 6px #FFD100, 0 12px 26px 4px rgba(17, 24, 39, .2);
+    color: #111827;
+    font-family: 'Arial Black', 'Arial Bold', sans-serif;
+    font-size: 2.3rem;
+    font-weight: 900;
+    letter-spacing: .12em;
+    text-indent: .12em;
+    text-align: center;
+    text-transform: uppercase;
+    transition: box-shadow .2s;
+}
+
+.swal2-popup.swal-placa .swal2-input:focus {
+    border-color: #111827;
+    box-shadow: 0 0 0 6px #FFD100, 0 0 0 10px rgba(13, 110, 253, .35);
+}
+
+.swal2-popup.swal-placa .swal2-input::placeholder {
+    color: rgba(17, 24, 39, .25);
+}
+
+.swal2-popup.swal-placa .swal2-confirm,
+.swal2-popup.swal-placa .swal2-cancel {
+    min-width: 130px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.swal2-popup.swal-placa .swal2-confirm {
+    background-color: #0D6EFD;
+}
+
+.swal2-popup.swal-placa .swal2-cancel {
+    background-color: #F3F4F6;
+    color: #374151;
+}
+
+@media (max-width: 420px) {
+    .swal2-popup.swal-placa .swal2-input {
+        font-size: 1.8rem;
+    }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Interior de los simuladores (PC y celular).
+   Todos usan un acordeón cuyo id empieza por "accordionSimulador", así que
+   con ese selector quedan iguales los de tarjetas y los de fichas.
+   ════════════════════════════════════════════════════════════════════════ */
+.accordion[id^="accordionSimulador"] {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.accordion[id^="accordionSimulador"] .accordion-item {
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(17, 24, 39, .07);
+}
+
+/* Barra de título, del mismo azul oscuro del menú lateral */
+.accordion[id^="accordionSimulador"] .accordion-button {
+    min-height: 54px;
+    background: linear-gradient(135deg, #0B1220, #1B2A47);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: none;
+}
+
+.accordion[id^="accordionSimulador"] .accordion-button::after {
+    filter: brightness(0) invert(1);
+}
+
+.accordion[id^="accordionSimulador"] .accordion-body {
+    padding: 16px;
+    background: #F3F5F9;
+}
+
+/* ── Estado y conexión ── */
+.accordion[id^="accordionSimulador"] .sim-conexion-estado {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .6rem;
+    height: 100%;
+    min-height: 52px;
+    padding: .5rem .85rem;
+    background: #fff;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+}
+
+.accordion[id^="accordionSimulador"] .sim-conexion-estado .badge {
+    padding: .45rem .75rem;
+    border-radius: 50px;
+}
+
+.accordion[id^="accordionSimulador"] .sim-conexion-estado .btn-instrucciones-modal {
+    margin-left: auto;
+}
+
+.accordion[id^="accordionSimulador"] .sim-conexion-botones {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-content: center;
+    align-items: center;
+    gap: .5rem;
+    height: 100%;
+}
+
+.accordion[id^="accordionSimulador"] .sim-conexion-botones .btn {
+    padding: 0 .5rem;
+    white-space: nowrap;
+}
+
+/* ── Franja "Último envío" ── */
+.accordion[id^="accordionSimulador"] .sim-ultimo-envio {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    margin-top: .5rem;
+    padding: .6rem .85rem;
+    background: #ECFDF3;
+    border: 1px solid #A7E3BC;
+    border-radius: 12px;
+    color: #14532D;
+    font-size: .85rem;
+    overflow-wrap: anywhere;
+}
+
+.accordion[id^="accordionSimulador"] .sim-envio-hora {
+    margin-left: .4rem;
+    opacity: .75;
+}
+
+/* ── Tarjetas ── */
+.accordion[id^="accordionSimulador"] .card {
+    border: 1px solid #E5E7EB;
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(17, 24, 39, .05);
+}
+
+.accordion[id^="accordionSimulador"] .card-header {
+    padding: .75rem 1rem;
+    background: #fff;
+    border-bottom: 1px solid #EEF0F4;
+    border-radius: 14px 14px 0 0;
+    color: #1F2937;
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.accordion[id^="accordionSimulador"] .card:not(.panel-pruebas-pro) > .card-body {
+    padding: .9rem 1rem;
+}
+
+/* ── Campos y botones ── */
+.accordion[id^="accordionSimulador"] .form-control,
+.accordion[id^="accordionSimulador"] .form-select,
+.accordion[id^="accordionSimulador"] .input-group-text {
+    min-height: 46px;
+    border-color: #D8DCE4;
+    border-radius: 10px;
+}
+
+.accordion[id^="accordionSimulador"] .input-group > .input-group-text {
+    border-radius: 10px 0 0 10px;
+}
+
+.accordion[id^="accordionSimulador"] .input-group > .form-select,
+.accordion[id^="accordionSimulador"] .input-group > .form-control {
+    border-radius: 0 10px 10px 0;
+}
+
+.accordion[id^="accordionSimulador"] .form-floating > .form-control,
+.accordion[id^="accordionSimulador"] .form-floating > .form-select {
+    height: 58px;
+    line-height: 1.25;
+}
+
+.accordion[id^="accordionSimulador"] .form-floating > .form-control {
+    font-weight: 600;
+}
+
+.accordion[id^="accordionSimulador"] .input-group {
+    flex-wrap: nowrap;
+}
+
+.accordion[id^="accordionSimulador"] .btn-group > .btn:not(:last-child) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.accordion[id^="accordionSimulador"] .btn-group > .btn-check + .btn ~ .btn {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+/* ── Botones: un solo estilo en todos los simuladores ──
+   Borde de color y fondo blanco; se rellenan al presionarlos o al quedar
+   seleccionados. Cada clase de color solo define sus variables. */
+.accordion[id^="accordionSimulador"] {
+    --sim-btn-alto: 48px;
+}
+
+.accordion[id^="accordionSimulador"] :is(.btn, .btn-dato-tomado, .eje-send) {
+    --sim-borde: #0D6EFD;
+    --sim-texto: #0A58CA;
+    --sim-suave: #EAF2FF;
+    --sim-relleno: #0D6EFD;
+    --sim-sobre: #fff;
+}
+
+.accordion[id^="accordionSimulador"] :is(.btn-success, .btn-outline-success, .btn-dato-tomado, .eje-send) {
+    --sim-borde: #16A34A;
+    --sim-texto: #166534;
+    --sim-suave: #ECFDF3;
+    --sim-relleno: #15803D;
+}
+
+.accordion[id^="accordionSimulador"] :is(.btn-danger, .btn-outline-danger) {
+    --sim-borde: #DC2626;
+    --sim-texto: #B91C1C;
+    --sim-suave: #FEF0F0;
+    --sim-relleno: #B91C1C;
+}
+
+.accordion[id^="accordionSimulador"] :is(.btn-warning, .btn-outline-warning) {
+    --sim-borde: #F59E0B;
+    --sim-texto: #8A5300;
+    --sim-suave: #FFF7E6;
+    --sim-relleno: #F59E0B;
+    --sim-sobre: #1F2937;
+}
+
+.accordion[id^="accordionSimulador"] .btn-info {
+    --sim-borde: #0891B2;
+    --sim-texto: #0E7490;
+    --sim-suave: #E8F8FB;
+    --sim-relleno: #0E7490;
+}
+
+.accordion[id^="accordionSimulador"] :is(.btn-outline-secondary, .btn-outline-dark) {
+    --sim-borde: #6B7280;
+    --sim-texto: #374151;
+    --sim-suave: #F3F4F6;
+    --sim-relleno: #4B5563;
+}
+
+.accordion[id^="accordionSimulador"] :is(.btn, .btn-dato-tomado) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    height: var(--sim-btn-alto);
+    min-height: var(--sim-btn-alto);
+    padding: 0 .75rem;
+    background: #fff;
+    border: 2px solid var(--sim-borde);
+    border-radius: 10px !important; /* anula .rounded-pill */
+    color: var(--sim-texto);
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    box-shadow: none;
+    transform: none;
+    filter: none;
+    transition: background-color .15s, color .15s, box-shadow .15s, transform .08s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.accordion[id^="accordionSimulador"] .eje-send {
+    background: #fff;
+    border: 2px solid var(--sim-borde);
+    color: var(--sim-texto);
+}
+
+/* Solo con mouse: en celular el hover se queda pegado y parece seleccionado */
+@media (hover: hover) {
+    .accordion[id^="accordionSimulador"] :is(.btn, .btn-dato-tomado, .eje-send):not(:disabled):hover {
+        background: var(--sim-suave);
+        border-color: var(--sim-borde);
+        color: var(--sim-texto);
+        transform: none;
+        filter: none;
+    }
+}
+
+/* Presionado o seleccionado */
+.accordion[id^="accordionSimulador"] :is(.btn, .btn-dato-tomado, .eje-send).sim-seleccionado:not(:disabled),
+.accordion[id^="accordionSimulador"] :is(.btn, .btn-dato-tomado, .eje-send):not(:disabled):active,
+.accordion[id^="accordionSimulador"] .btn.active,
+.accordion[id^="accordionSimulador"] .btn-check:checked + .btn,
+.accordion[id^="accordionSimulador"] .btn-dato-tomado.confirmado,
+.accordion[id^="accordionSimulador"] .eje-send.enviado {
+    background: var(--sim-relleno);
+    border-color: var(--sim-relleno);
+    color: var(--sim-sobre);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, .25);
+}
+
+.accordion[id^="accordionSimulador"] :is(.btn, .btn-dato-tomado, .eje-send):not(:disabled):active {
+    transform: scale(.97);
+}
+
+.accordion[id^="accordionSimulador"] .btn-check:focus-visible + .btn,
+.accordion[id^="accordionSimulador"] :is(.btn, .btn-dato-tomado, .eje-send):focus-visible {
+    outline: 3px solid var(--sim-suave);
+    box-shadow: 0 0 0 3px var(--sim-borde);
+}
+
+/* Grupos tipo "RPM a enviar": solo se redondean las esquinas de los extremos */
+.accordion[id^="accordionSimulador"] .btn-group > .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 .3rem;
+}
+
+.accordion[id^="accordionSimulador"] .btn-group > .btn:not(:last-child) {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+
+.accordion[id^="accordionSimulador"] .btn-group > .btn-check + .btn ~ .btn {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+
+/* Botones apagados en gris: se distingue de un vistazo lo que se puede tocar */
+.accordion[id^="accordionSimulador"] :is(.btn, .btn-dato-tomado, .eje-send):disabled {
+    background: #E9EBF0;
+    border-color: #E9EBF0;
+    color: #8A93A5;
+    opacity: 1;
+}
+
+/* Con conexión activa, Conectar queda marcado como seleccionado */
+.accordion[id^="accordionSimulador"] .sim-conexion-botones .btn-success:disabled:has(+ .btn-danger:not(:disabled)) {
+    background: var(--sim-relleno);
+    border-color: var(--sim-relleno);
+    color: var(--sim-sobre);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, .25);
+}
+
+.accordion[id^="accordionSimulador"] .eje-input input {
+    height: 40px;
+    font-size: .95rem;
+}
+
+.accordion[id^="accordionSimulador"] .eje-input label {
+    white-space: nowrap;
+    letter-spacing: 0;
+}
+
+/* Una lista con etiqueta necesita ancho suficiente para que se lea el valor */
+.accordion[id^="accordionSimulador"] .card-body .row > [class*="col-"]:has(> .input-group) {
+    min-width: min(100%, 320px);
+}
+
+/* En pantallas angostas los selectores de RPM pasan a su propia fila */
+@media (max-width: 1199.98px) {
+    .accordion[id^="accordionSimulador"] .card-body .row > [class*="col-"]:has(> .btn-group) {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+/* ── Tablet y celular ── */
+@media (max-width: 767.98px) {
+
+    /* Menos cajas anidadas: se recupera ancho para los campos */
+    .container:has(.accordion[id^="accordionSimulador"]) {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .accordion[id^="accordionSimulador"] .accordion-body {
+        padding: 10px;
+    }
+
+    .accordion[id^="accordionSimulador"] .card:not(.panel-pruebas-pro) > .card-body {
+        padding: .75rem;
+    }
+
+    .accordion[id^="accordionSimulador"] .panel-pruebas-pro .seccion {
+        padding: .9rem .6rem;
+    }
+
+    /* 16px evita que el iPhone haga zoom al tocar un campo */
+    .accordion[id^="accordionSimulador"] .form-control,
+    .accordion[id^="accordionSimulador"] .form-select,
+    .accordion[id^="accordionSimulador"] .eje-input input {
+        font-size: 16px;
+    }
+
+    .accordion[id^="accordionSimulador"] .eje-input label,
+    .accordion[id^="accordionSimulador"] .stat-chip label {
+        font-size: .66rem;
+    }
+
+    /* La columna del botón Enviar ocupa toda la fila */
+    .accordion[id^="accordionSimulador"] .card-body .row > [class*="col-"]:has(> .btn-enviar) {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 575.98px) {
+
+    /* Conectar y Desconectar lado a lado; Buscar Datos debajo, a todo el ancho */
+    .accordion[id^="accordionSimulador"] .sim-conexion-botones {
+        grid-auto-flow: row;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .accordion[id^="accordionSimulador"] .sim-conexion-botones .sim-buscar {
+        grid-column: 1 / -1;
+    }
+
+    .accordion[id^="accordionSimulador"] .panel-pruebas-pro .eje-chip,
+    .accordion[id^="accordionSimulador"] .panel-pruebas-pro .eje-chip.solo {
+        width: 100%;
+        max-width: none;
+    }
+
+    .accordion[id^="accordionSimulador"] .panel-pruebas-pro .eje-input input {
+        height: 44px;
+    }
+
+    .accordion[id^="accordionSimulador"] .panel-pruebas-pro .eje-send {
+        width: 52px;
+    }
+
+    .accordion[id^="accordionSimulador"] .panel-pruebas-pro .stat-chip {
+        flex: 1 1 130px;
+    }
+
+    .accordion[id^="accordionSimulador"] .panel-pruebas-pro .barra-acciones .btn {
+        width: 100%;
+    }
+}
+
+/* ─── Búsqueda de datos similares (responseserver.js) ─────────────────────── */
+/* El modal nunca supera el alto de la pantalla: el título y los botones quedan
+   fijos y solo se desplaza el contenido. */
+.swal2-popup.swal-similares {
+    display: flex !important;   /* SweetAlert pone display:grid en línea */
+    flex-direction: column;
+    max-height: calc(100vh - 1.25em);
+    max-height: calc(100dvh - 1.25em); /* descuenta las barras del navegador del celular */
+    border-radius: 14px;
+    padding: .9rem .4rem 1rem;
+}
+
+.swal2-popup.swal-similares > * {
+    flex-shrink: 0;
+}
+
+.swal2-popup.swal-similares > .swal2-html-container {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.swal-similares .bs-campos {
+    text-align: left;
+}
+
+.swal-similares .bs-lista {
+    max-height: min(180px, 30vh);
+    overflow-y: auto;
+}
+
+.swal2-popup.swal-similares .swal2-title {
+    font-size: 1.25rem;
+    padding: .4rem .8rem 0;
+}
+
+.swal2-popup.swal-similares .swal2-html-container {
+    margin: 0;
+    padding: .8rem .5rem .2rem;
+}
+
+/* 16px evita que iOS haga zoom al tocar un campo */
+.swal2-popup.swal-similares .form-control {
+    font-size: 16px;
+}
+
+.swal2-popup.swal-similares .swal2-actions {
+    width: 100%;
+    padding: 0 .6rem;
+    gap: .5rem;
+}
+
+.swal2-popup.swal-similares .swal2-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding: .65rem .5rem;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+/* En los resultados el filtro queda fijo y la lista ocupa el alto que sobre */
+.swal2-popup.swal-similares-tabla > .swal2-html-container {
+    display: flex !important;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.swal-similares-tabla .sim-tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    align-items: start;
+    gap: .6rem;
+}
+
+.swal-similares-tabla .sim-contenedor {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    text-align: left;
+    padding: 2px;
+}
+
+.swal-similares-tabla .sim-tarjeta {
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    padding: .75rem;
+    background: #fff;
+}
+
+.swal-similares-tabla .sim-tarjeta-cab {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .35rem;
+}
+
+.swal-similares-tabla .sim-placa {
+    font-family: 'Arial Black', 'Arial Bold', sans-serif;
+    font-size: 1.05rem;
+    letter-spacing: .06em;
+    background: #FFD100;
+    color: #111827;
+    border: 2px solid #111827;
+    border-radius: 6px;
+    padding: 0 .45rem;
+}
+
+.swal-similares-tabla .sim-tarjeta-det {
+    font-size: .9rem;
+    color: #374151;
+    margin-bottom: .6rem;
+    line-height: 1.35;
+}
+
+/* Ver resultados y Cargar datos en una línea; si no caben, uno debajo del otro */
+.swal-similares-tabla .sim-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.swal-similares-tabla .sim-acciones .btn {
+    flex: 1 1 130px;
+    white-space: nowrap;
+    padding-left: .5rem;
+    padding-right: .5rem;
+}
+
+.swal-similares-tabla .btn-ver-similar .bi {
+    display: inline-block;
+    transition: transform .2s;
+}
+
+.swal-similares-tabla .btn-ver-similar[aria-expanded="true"] .bi {
+    transform: rotate(180deg);
+}
+
+.swal-similares-tabla .sim-detalle {
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    max-height: 240px;
+    overflow: auto;
+}
+
+.swal-similares-tabla .sim-resultados {
+    font-size: .85rem;
+}
+
+.swal-similares-tabla .sim-resultados thead th {
+    position: sticky;
+    top: 0;
+    background: #EEF2F7;
+}
+
+.swal-similares-tabla .sim-resultados td {
+    word-break: break-word;
+}
+
+/* Sugerencias de marca/línea: tamaño cómodo para dedo y mouse */
+.swal2-popup.swal-similares .list-group-item {
+    padding: .55rem .8rem !important;
+    font-size: 1rem !important;
+}
+
+/* Celular angosto: se aprovecha cada pixel de ancho */
+@media (max-width: 380px) {
+    .swal2-popup.swal-similares .swal2-actions {
+        padding: 0 .3rem;
+        gap: .35rem;
+    }
+
+    .swal2-popup.swal-similares .swal2-actions button {
+        font-size: .9rem;
+    }
+
+    .swal-similares-tabla .sim-tarjeta {
+        padding: .55rem;
+    }
+}
+
+/* Pantalla baja (celular horizontal): menos márgenes para dejar sitio al contenido */
+@media (max-height: 520px) {
+    .swal2-popup.swal-similares {
+        padding: .4rem .4rem .5rem;
+    }
+
+    .swal2-popup.swal-similares .swal2-title {
+        font-size: 1.05rem;
+        padding-top: 0;
+    }
+
+    .swal2-popup.swal-similares .swal2-html-container {
+        padding-top: .4rem;
+    }
+
+    .swal2-popup.swal-similares .swal2-actions {
+        margin-top: .4rem;
+    }
+
+    .swal2-popup.swal-similares .swal2-actions button {
+        padding-top: .4rem;
+        padding-bottom: .4rem;
+    }
+
+    .swal2-popup.swal-similares .swal2-validation-message {
+        margin-top: .3rem;
+        padding: .3rem;
+    }
+
+    .swal2-popup.swal-placa .swal2-html-container {
+        margin-top: .3rem;
+    }
+
+    .swal2-popup.swal-placa .swal2-input {
+        height: 68px;
+        margin-top: .8rem;
+        font-size: 1.7rem;
+    }
+
+    .swal2-popup.swal-placa .swal2-actions {
+        margin-top: .6rem;
+    }
+}
+
+/* Baja pero ancha: el formulario va en dos columnas y cabe sin desplazarse */
+@media (max-height: 520px) and (min-width: 560px) {
+    .swal-similares .bs-campos {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+        column-gap: .75rem;
+    }
+}
+
+/* Subtítulo dentro de "Ver resultados" (p. ej. Alineación en frenos) */
+.swal-similares-tabla .sim-subtitulo {
+    font-size: .8rem;
+    font-weight: 700;
+    color: #0E9AA7;
+    background: #E6F6F7;
+    padding: .3rem .5rem;
+    border-top: 1px solid #E5E7EB;
+}
