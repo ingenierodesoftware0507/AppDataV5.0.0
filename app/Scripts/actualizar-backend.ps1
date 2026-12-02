@@ -129,6 +129,34 @@ function Abrir-Firewall {
     } catch { }
 }
 
+# Apache como servicio arranca con el PATH que había al iniciar Windows (o el del usuario del servicio), que
+# puede no incluir Node.js ni Git si se instalaron después. Se reconstruye desde el registro (Máquina + Usuario)
+# y se agregan las carpetas de instalación habituales.
+function Preparar-Path {
+    $partes = @()
+    foreach ($ambito in 'Machine', 'User') {
+        $p = [Environment]::GetEnvironmentVariable('Path', $ambito)
+        if ($p) { $partes += $p.Split(';') }
+    }
+    $partes += $env:Path.Split(';')
+    $comunes = @()
+    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramW6432)) {
+        if ($base) { $comunes += (Join-Path $base 'nodejs'); $comunes += (Join-Path $base 'Git\cmd') }
+    }
+    if ($env:ProgramData) { $comunes += (Join-Path $env:ProgramData 'npm') }
+    if ($env:APPDATA) { $comunes += (Join-Path $env:APPDATA 'npm') }
+    if ($env:NVM_SYMLINK) { $comunes += $env:NVM_SYMLINK }
+    foreach ($c in $comunes) { if ($c -and (Test-Path $c)) { $partes += $c } }
+    $env:Path = (($partes | ForEach-Object { $_.Trim() } | Where-Object { $_ }) | Select-Object -Unique) -join ';'
+
+    if (-not (Get-Command 'node.exe' -ErrorAction SilentlyContinue) -or -not (Get-Command 'npm.cmd' -ErrorAction SilentlyContinue)) {
+        throw 'No se encontro Node.js (node.exe / npm.cmd) en este PC. Instale Node.js LTS con el instalador oficial y vuelva a intentar.'
+    }
+    if (-not (Get-Command 'git.exe' -ErrorAction SilentlyContinue)) {
+        throw 'No se encontro Git (git.exe) en este PC. Instale Git for Windows y vuelva a intentar.'
+    }
+}
+
 $staging = Join-Path $Trabajo 'staging'
 $respaldo = Join-Path $Trabajo 'respaldo'
 $detuvo = $false
@@ -138,6 +166,7 @@ $versionAnterior = Leer-Version $Destino
 $script:Pm2 = $null
 
 try {
+    Preparar-Path
     New-Item -ItemType Directory -Force -Path $Trabajo | Out-Null
     if ($instalacion -and (Test-Path $respaldo)) { Remove-Item $respaldo -Recurse -Force }
 
