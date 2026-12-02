@@ -444,11 +444,14 @@
 }
 
 /* ── Estado y conexión ── */
+/* Una sola línea: si se parte, "Desconectado" (largo) bajaba el botón
+   Instrucciones y al conectar ("Conectado", corto) volvía a subir */
 .accordion[id^="accordionSimulador"] .sim-conexion-estado {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: .6rem;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    gap: .5rem;
     height: 100%;
     min-height: 52px;
     padding: .5rem .85rem;
@@ -457,13 +460,18 @@
     border-radius: 12px;
 }
 
+/* Mismo ancho conectado y desconectado: el cambio de texto no mueve nada */
 .accordion[id^="accordionSimulador"] .sim-conexion-estado .badge {
+    min-width: 8.5rem;
     padding: .45rem .75rem;
     border-radius: 50px;
 }
 
 .accordion[id^="accordionSimulador"] .sim-conexion-estado .btn-instrucciones-modal {
+    flex-shrink: 0;
     margin-left: auto;
+    padding-left: .9rem;
+    padding-right: .9rem;
 }
 
 .accordion[id^="accordionSimulador"] .sim-conexion-botones {
@@ -775,6 +783,11 @@
 }
 
 @media (max-width: 575.98px) {
+
+    /* En celular no sobra ancho: el badge vuelve a su tamaño natural */
+    .accordion[id^="accordionSimulador"] .sim-conexion-estado .badge {
+        min-width: 0;
+    }
 
     /* Conectar y Desconectar lado a lado; Buscar Datos debajo, a todo el ancho */
     .accordion[id^="accordionSimulador"] .sim-conexion-botones {
