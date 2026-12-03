@@ -222,7 +222,8 @@
                     data-tiempos="{{ $placa->tiempos }}"
                     data-cilindraje="{{ $placa->cilindraje }}"
                     data-idusuario="{{ $placa->idusuario ?? '' }}"
-                    data-idmaquina="{{ $placa->idmaquina ?? '' }}">
+                    data-idmaquina="{{ $placa->idmaquina ?? '' }}"
+                    data-reinspeccion="{{ $placa->reinspeccion ?? '' }}">
                     {{ $placa->placa }}
                 </option>
                 @endforeach
@@ -536,6 +537,7 @@
                     option.setAttribute('data-cilindraje', placa.cilindraje);
                     option.setAttribute('data-idusuario', placa.idusuario ?? '');
                     option.setAttribute('data-idmaquina', placa.idmaquina ?? '');
+                    option.setAttribute('data-reinspeccion', placa.reinspeccion ?? '');
                     option.textContent = placa.placa;
                     selectPlaca.appendChild(option);
                 });
@@ -579,4 +581,33 @@
         document.getElementById('btn-guardar').disabled = true;
         document.getElementById('btn-evento').style.display = '';
     }
+
+    // Solo la revisión técnico-mecánica (reinspeccion 0 = inspección, 1 = reinspección) exige el evento inicial.
+    // Las demás (preventivas, etc.) no lo envían: se oculta el botón y se habilita el guardado.
+    function requiereEventoPlacaSeleccionada() {
+        const opcion = document.querySelector('.selPlaca option:checked');
+        const reinspeccion = String(opcion?.getAttribute('data-reinspeccion') ?? '').trim();
+        return reinspeccion === '0' || reinspeccion === '1';
+    }
+
+    function aplicarRequisitoEvento() {
+        if (document.getElementById('tipoejecucionprueba').value !== 'prueba') return;
+        const btnEvento = document.getElementById('btn-evento');
+        const btnGuardar = document.getElementById('btn-guardar');
+        const opcion = document.querySelector('.selPlaca option:checked');
+        const hayPlaca = opcion && opcion.hasAttribute('data-reinspeccion');
+
+        if (!hayPlaca) {
+            // Sin placa: estado inicial de "Realizar prueba"
+            if (btnEvento) btnEvento.style.display = '';
+            btnGuardar.disabled = true;
+            return;
+        }
+
+        const requiere = requiereEventoPlacaSeleccionada() && btnEvento !== null;
+        if (btnEvento) btnEvento.style.display = requiere ? '' : 'none';
+        btnGuardar.disabled = requiere;
+    }
+
+    $(document).on('change', '.selPlaca', aplicarRequisitoEvento);
 </script>

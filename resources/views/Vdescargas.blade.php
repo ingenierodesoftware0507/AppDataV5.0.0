@@ -199,7 +199,7 @@
                 placeholder: def.tipo === 'puerto' ? 'Puerto' : '192.168.1.10',
                 min: def.tipo === 'puerto' ? 1 : null,
                 max: def.tipo === 'puerto' ? 65535 : null
-            }).val(valor).attr('data-req', def.req ? '1' : '0');
+            }).val(valor).attr('data-req', def.req ? '1' : '0').attr('data-orig', valores[clave] !== undefined ? valores[clave] : '');
             cont.append($('<div>', { class: 'col-sm-12 col-md-6 col-lg-4 mb-2' }).append(
                 $('<label>', { class: 'form-label mb-0', text: def.label + (def.req ? ' *' : '') }), input));
         });
@@ -211,7 +211,8 @@
         let faltan = [];
         $(".envBackend").each(function() {
             const v = $.trim($(this).val());
-            env[this.name] = v;
+            // Instalado: solo se envía lo que cambió en pantalla, para no pisar ediciones hechas a mano en el .env.
+            if (!backendInstalado || v !== $(this).attr('data-orig')) env[this.name] = v;
             $(this).toggleClass('is-invalid', $(this).attr('data-req') === '1' && v === '');
             if ($(this).attr('data-req') === '1' && v === '') faltan.push(this.name);
         });
