@@ -59,32 +59,65 @@ function Copiar-Carpeta([string]$origen, [string]$destino, [string[]]$excluirDir
     if ($LASTEXITCODE -ge 8) { throw "robocopy fallo (codigo $LASTEXITCODE) copiando $origen -> $destino" }
 }
 
-# Ruta de pm2.cmd; si no está instalado lo instala globalmente con npm.
-# Con Apache como servicio, el prefijo global de npm del usuario del servicio no suele estar en el PATH,
-# por eso se busca también en `npm prefix -g`.
+# Agrega una carpeta al PATH de la máquina (para que `pm2` funcione en cualquier consola nueva). Mejor esfuerzo.
+function Agregar-PathMaquina([string]$carpeta) {
+    try {
+        $actual = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+        $partes = @($actual -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') })
+        if ($partes -notcontains $carpeta.TrimEnd('\')) {
+            [Environment]::SetEnvironmentVariable('Path', ($actual.TrimEnd(';') + ';' + $carpeta), 'Machine')
+        }
+    } catch { }
+}
+
+# Ruta de pm2.cmd. Se usa (o se instala) en C:\ProgramData\npm, la misma carpeta de pm2-installer: la ven todas
+# las cuentas, a diferencia del npm global de la cuenta de Apache (SYSTEM: ...\systemprofile\AppData\Roaming\npm).
+# Se agrega al PATH de la máquina y se fija PM2_HOME de la máquina, para que `pm2 status` en una consola de
+# administrador muestre este mismo PM2.
 function Resolver-Pm2 {
+    $global = if ($env:ProgramData) { Join-Path $env:ProgramData 'npm' } else { $null }
+    if ($global) {
+        $ruta = Join-Path $global 'pm2.cmd'
+        if (-not (Test-Path $ruta)) {
+            Set-Estado 'en_proceso' 'pm2' 'Instalando PM2 para todos los usuarios (puede tardar unos minutos)...'
+            try { Invoke-Nativo 'npm.cmd' @('install', '-g', 'pm2', '--prefix', $global, '--no-audit', '--no-fund') | Out-Null } catch { }
+        }
+        if (Test-Path $ruta) {
+            Agregar-PathMaquina $global
+            if ($env:Path -notlike "*$global*") { $env:Path = "$global;$env:Path" }
+            try {
+                if (-not [Environment]::GetEnvironmentVariable('PM2_HOME', 'Machine') -and $env:PM2_HOME -eq (Join-Path $env:ProgramData 'pm2')) {
+                    [Environment]::SetEnvironmentVariable('PM2_HOME', $env:PM2_HOME, 'Machine')
+                }
+            } catch { }
+            return $ruta
+        }
+    }
+    # Respaldo: cualquier pm2 ya instalado (PATH o npm global de esta cuenta)
     $cmd = Get-Command 'pm2.cmd' -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     $prefijo = (& npm.cmd prefix -g 2>$null | Out-String).Trim()
-    $ruta = if ($prefijo) { Join-Path $prefijo 'pm2.cmd' } else { '' }
-    if ($ruta -and (Test-Path $ruta)) { return $ruta }
+    if ($prefijo -and (Test-Path (Join-Path $prefijo 'pm2.cmd'))) { return (Join-Path $prefijo 'pm2.cmd') }
     Set-Estado 'en_proceso' 'pm2' 'PM2 no esta instalado; instalandolo (puede tardar unos minutos)...'
     Invoke-Nativo 'npm.cmd' @('install', '-g', 'pm2', '--no-audit', '--no-fund') | Out-Null
     $cmd = Get-Command 'pm2.cmd' -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     $prefijo = (& npm.cmd prefix -g 2>$null | Out-String).Trim()
-    $ruta = Join-Path $prefijo 'pm2.cmd'
-    if (Test-Path $ruta) { return $ruta }
+    if (Test-Path (Join-Path $prefijo 'pm2.cmd')) { return (Join-Path $prefijo 'pm2.cmd') }
     throw 'Se instalo PM2 con npm pero no se encontro pm2.cmd.'
 }
 
 # Proceso de PM2 con nombre $NombrePm2, o $null si no está registrado.
+# `pm2 jlist` incluye el entorno de cada proceso, con claves que solo difieren en mayúsculas (username/USERNAME,
+# Path/PATH): ConvertFrom-Json de Windows PowerShell 5.1 falla con eso. Se filtra con node y a PowerShell solo
+# le llegan nombre, pid, estado y reinicios. (El JS usa solo comillas simples: PS 5.1 rompe las dobles al
+# pasarlas a un programa externo.)
 function Get-AppPm2 {
     try {
-        $lista = (& $script:Pm2 jlist 2>$null | Out-String)
-        $i = $lista.IndexOf('[')
-        if ($i -lt 0) { return $null }
-        return ($lista.Substring($i) | ConvertFrom-Json) | Where-Object { $_.name -eq $NombrePm2 } | Select-Object -First 1
+        $js = "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const i=s.indexOf('[');const l=i<0?[]:JSON.parse(s.slice(i));const a=l.find(x=>x.name===process.argv[1]);console.log(a?JSON.stringify({name:a.name,pid:a.pid,pm2_env:{status:a.pm2_env.status,restart_time:a.pm2_env.restart_time}}):'null')})"
+        $salida = (& $script:Pm2 jlist 2>$null | & node.exe -e $js $NombrePm2 2>$null | Out-String).Trim()
+        if (-not $salida -or $salida -eq 'null') { return $null }
+        return ($salida | ConvertFrom-Json)
     } catch { return $null }
 }
 
@@ -149,12 +182,152 @@ function Preparar-Path {
     foreach ($c in $comunes) { if ($c -and (Test-Path $c)) { $partes += $c } }
     $env:Path = (($partes | ForEach-Object { $_.Trim() } | Where-Object { $_ }) | Select-Object -Unique) -join ';'
 
+    # pm2-installer guarda PM2_HOME (C:\ProgramData\pm2) a nivel de máquina. Si este proceso no la ve, pm2 abre
+    # un daemon aparte en el perfil del usuario, no encuentra la app del servicio y esta sigue ocupando el puerto.
+    $pm2Home = [Environment]::GetEnvironmentVariable('PM2_HOME', 'Machine')
+    if (-not $pm2Home) { $pm2Home = [Environment]::GetEnvironmentVariable('PM2_HOME', 'User') }
+    if (-not $pm2Home -and $env:ProgramData -and (Test-Path (Join-Path $env:ProgramData 'pm2\dump.pm2'))) { $pm2Home = Join-Path $env:ProgramData 'pm2' }
+    if ($pm2Home) { $env:PM2_HOME = $pm2Home }
+
     if (-not (Get-Command 'node.exe' -ErrorAction SilentlyContinue) -or -not (Get-Command 'npm.cmd' -ErrorAction SilentlyContinue)) {
         throw 'No se encontro Node.js (node.exe / npm.cmd) en este PC. Instale Node.js LTS con el instalador oficial y vuelva a intentar.'
     }
     if (-not (Get-Command 'git.exe' -ErrorAction SilentlyContinue)) {
         throw 'No se encontro Git (git.exe) en este PC. Instale Git for Windows y vuelva a intentar.'
     }
+}
+
+# Últimas líneas de logs\err.log, para que el motivo real del fallo se vea en AppData.
+function Ultimo-Error {
+    try {
+        $f = Join-Path $Destino 'logs\err.log'
+        if (-not (Test-Path $f)) { return '' }
+        $lineas = Get-Content $f -Tail 6 | Where-Object { $_.Trim() }
+        if (-not $lineas) { return '' }
+        return ' Ultimas lineas de err.log: ' + (($lineas | ForEach-Object { $_.Trim() }) -join ' | ')
+    } catch { return '' }
+}
+
+function Puerto-Env {
+    try {
+        $linea = Get-Content (Join-Path $Destino '.env') | Where-Object { $_ -match '^\s*PORT\s*=\s*["'']?(\d+)' } | Select-Object -First 1
+        if ($linea -and ($linea -match '(\d+)')) { return [int]$Matches[1] }
+    } catch { }
+    return $null
+}
+
+# PID del proceso que escucha en el puerto, o $null. Get-NetTCPConnection no depende del idioma de Windows.
+function Pid-Puerto([int]$puerto) {
+    try {
+        $con = Get-NetTCPConnection -State Listen -LocalPort $puerto -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($con) { return [int]$con.OwningProcess }
+        $uso = & netstat -ano -p tcp 2>$null | Select-String -Pattern ":$puerto\s+\S+:0\s+\S+\s+(\d+)" | Select-Object -First 1
+        if ($uso) { return [int]$uso.Matches[0].Groups[1].Value }
+    } catch { }
+    return $null
+}
+
+# Si otro proceso ocupa el puerto del .env, devuelve el motivo (vacío si está libre).
+function Puerto-Ocupado {
+    $puerto = Puerto-Env
+    if (-not $puerto) { return '' }
+    $procId = Pid-Puerto $puerto
+    if (-not $procId) { return '' }
+    $nombre = (Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName
+    $detalle = ''
+    try {
+        $padreId = (Get-CimInstance Win32_Process -Filter "ProcessId=$procId").ParentProcessId
+        $padre = Get-CimInstance Win32_Process -Filter "ProcessId=$padreId" -ErrorAction SilentlyContinue
+        if ($padre) {
+            $linea = [string]$padre.CommandLine
+            if ($linea.Length -gt 160) { $linea = $linea.Substring(0, 160) + '...' }
+            $detalle = " iniciado por $($padre.Name) (PID $padreId): $linea"
+        }
+    } catch { }
+    return " El puerto $puerto esta ocupado por el proceso $nombre (PID $procId)$detalle."
+}
+
+# Carpetas de datos de PM2 (PM2_HOME) cuyo daemon está corriendo: @{ Home; Pid }.
+function Daemons-Pm2 {
+    $candidatos = @()
+    if ($env:ProgramData) { $candidatos += (Join-Path $env:ProgramData 'pm2') }
+    $usuarios = Join-Path $env:SystemDrive 'Users'
+    Get-ChildItem $usuarios -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object { $candidatos += (Join-Path $_.FullName '.pm2') }
+    if ($env:SystemRoot) { $candidatos += (Join-Path $env:SystemRoot 'System32\config\systemprofile\.pm2') }
+    if ($env:SystemDrive) { $candidatos += (Join-Path $env:SystemDrive 'etc\.pm2') }
+    $vivos = @()
+    foreach ($h in $candidatos) {
+        try {
+            $f = Join-Path $h 'pm2.pid'
+            if (-not (Test-Path $f)) { continue }
+            $p = [int]((Get-Content $f -Raw).Trim())
+            if (Get-Process -Id $p -ErrorAction SilentlyContinue) { $vivos += [pscustomobject]@{ Home = $h; Pid = $p } }
+        } catch { }
+    }
+    return $vivos
+}
+
+# Sin PM2_HOME en el entorno (PM2 instalado a mano por un usuario y Apache corriendo con otra cuenta), pm2
+# usaría el perfil de la cuenta de Apache y no vería la app. Se busca el daemon que de verdad la maneja:
+#   1. El padre del proceso que ocupa el PORT del .env es el daemon de PM2 que lo lanzó (su pm2.pid).
+#   2. Si no, un daemon vivo cuyo dump.pm2 (pm2 save) contiene la app.
+function Detectar-Pm2Home {
+    if ($env:PM2_HOME) { return }
+    Buscar-Pm2Home
+    # Sin ninguno: carpeta fija (la misma de pm2-installer). Para la cuenta SYSTEM, sin HOMEPATH, pm2 usaría C:\etc\.pm2.
+    if (-not $env:PM2_HOME -and $env:ProgramData) {
+        $env:PM2_HOME = Join-Path $env:ProgramData 'pm2'
+        New-Item -ItemType Directory -Force -Path $env:PM2_HOME | Out-Null
+    }
+}
+
+function Buscar-Pm2Home {
+    $vivos = Daemons-Pm2
+    if (-not $vivos) { return }
+    $puerto = Puerto-Env
+    if ($puerto) {
+        $procId = Pid-Puerto $puerto
+        if ($procId) {
+            try {
+                $padreId = (Get-CimInstance Win32_Process -Filter "ProcessId=$procId").ParentProcessId
+                $dueno = $vivos | Where-Object { $_.Pid -eq $padreId } | Select-Object -First 1
+                if ($dueno) { $env:PM2_HOME = $dueno.Home; return }
+            } catch { }
+        }
+    }
+    foreach ($v in $vivos) {
+        $dump = Join-Path $v.Home 'dump.pm2'
+        if ((Test-Path $dump) -and ((Get-Content $dump -Raw) -match ('"name"\s*:\s*"' + [regex]::Escape($NombrePm2) + '"'))) {
+            $env:PM2_HOME = $v.Home; return
+        }
+    }
+}
+
+# En Windows todos los PM2 comparten el canal \\.\pipe\rpc.sock, sin importar PM2_HOME. Si el backend lo lanzó
+# el PM2 de otra cuenta de Windows (p. ej. el usuario que lo instaló a mano) y Apache corre como otra cuenta,
+# los comandos pm2 de este script no lo controlan. Si el proceso que ocupa el PORT es hijo del daemon de PM2
+# (lib\Daemon.js) y ese daemon solo tiene procesos node como hijos, se cierran daemon e hijos para que el
+# backend lo administre el PM2 de AppData. Devuelve $true si lo hizo.
+function Tomar-ControlPm2Ajeno {
+    try {
+        $puerto = Puerto-Env
+        if (-not $puerto) { return $false }
+        $procId = Pid-Puerto $puerto
+        if (-not $procId) { return $false }
+        # Si es la app de nuestro propio PM2, no es ajeno: no se cierra nada.
+        $propia = Get-AppPm2
+        if ($propia -and [int]$propia.pid -eq [int]$procId) { return $false }
+        $app = Get-CimInstance Win32_Process -Filter "ProcessId=$procId"
+        $daemon = Get-CimInstance Win32_Process -Filter "ProcessId=$($app.ParentProcessId)" -ErrorAction SilentlyContinue
+        if (-not $daemon -or $daemon.CommandLine -notmatch 'pm2[\\/]+lib[\\/]+Daemon\.js') { return $false }
+        # conhost.exe es la consola que Windows asocia al daemon; se cierra sola con él.
+        $hijos = @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($daemon.ProcessId)" | Where-Object { $_.Name -ne 'conhost.exe' })
+        if ($hijos | Where-Object { $_.Name -ne 'node.exe' }) { return $false }
+        Stop-Process -Id $daemon.ProcessId -Force -ErrorAction SilentlyContinue
+        foreach ($h in $hijos) { Stop-Process -Id $h.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 2
+        return $true
+    } catch { return $false }
 }
 
 $staging = Join-Path $Trabajo 'staging'
@@ -164,9 +337,11 @@ $copio = $false
 $instalacion = -not (Test-Path (Join-Path $Destino 'main.js'))
 $versionAnterior = Leer-Version $Destino
 $script:Pm2 = $null
+$script:TomoControl = $false
 
 try {
     Preparar-Path
+    Detectar-Pm2Home
     New-Item -ItemType Directory -Force -Path $Trabajo | Out-Null
     if ($instalacion -and (Test-Path $respaldo)) { Remove-Item $respaldo -Recurse -Force }
 
@@ -203,7 +378,23 @@ try {
 
     # 4. Cambio de version con la app detenida
     Set-Estado 'en_proceso' 'reemplazando' $(if ($instalacion) { 'Copiando archivos del backend...' } else { 'Deteniendo el servicio y reemplazando archivos...' }) $versionNueva
-    if (Get-AppPm2) { Invoke-Nativo $script:Pm2 @('stop', $NombrePm2) | Out-Null }
+    $registrada = [bool](Get-AppPm2)
+    if ($registrada) { Invoke-Nativo $script:Pm2 @('stop', $NombrePm2) | Out-Null }
+    # Con la app detenida el puerto debe quedar libre; si sigue ocupado la version nueva no podria arrancar.
+    $ocupado = ''
+    for ($i = 0; $i -lt 5; $i++) { $ocupado = Puerto-Ocupado; if (-not $ocupado) { break }; Start-Sleep -Seconds 2 }
+    if ($ocupado) {
+        # Si lo ocupa una app del PM2 de otra cuenta de Windows (este proceso no puede controlarlo), se toma el control.
+        if (Tomar-ControlPm2Ajeno) {
+            $script:TomoControl = $true
+            for ($i = 0; $i -lt 5; $i++) { $ocupado = Puerto-Ocupado; if (-not $ocupado) { break }; Start-Sleep -Seconds 2 }
+        }
+    }
+    # Aun no se ha copiado nada: se vuelve a levantar lo que habia y se informa sin tocar archivos.
+    if ($ocupado) {
+        if ($registrada) { & $script:Pm2 restart $NombrePm2 2>&1 | Out-Null }
+        throw "No se puede iniciar el backend:$ocupado No pertenece al PM2 de AppData ($env:PM2_HOME). Si se inicio a mano (node main.js o una consola), cierrelo y vuelva a intentar."
+    }
     $detuvo = $true
     $excNuevo = @('.git', 'logs'); if (-not $cambioDeps) { $excNuevo += 'node_modules' }
     $copio = $true
@@ -214,12 +405,13 @@ try {
     Set-Estado 'en_proceso' 'reiniciando' 'Iniciando el servicio y verificando...' $versionNueva
     Abrir-Firewall
     Iniciar-Pm2
-    if (-not (Esperar-Online 60)) { throw "El servicio $NombrePm2 no quedo online. Revise las IP del formulario y $Destino\logs\err.log." }
+    if (-not (Esperar-Online 60)) { throw "El servicio $NombrePm2 no quedo online.$(Ultimo-Error)" }
 
     if ($instalacion) {
         Set-Estado 'ok' 'terminado' "Backend $versionNueva instalado y en linea." $versionNueva
     } else {
-        Set-Estado 'ok' 'terminado' "Backend actualizado de $versionAnterior a $versionNueva." $versionNueva
+        $nota = if ($script:TomoControl) { ' El backend estaba en el PM2 de otra cuenta de Windows; desde ahora lo administra AppData.' } else { '' }
+        Set-Estado 'ok' 'terminado' "Backend actualizado de $versionAnterior a $versionNueva.$nota" $versionNueva
     }
 } catch {
     $motivo = $_.Exception.Message
@@ -238,7 +430,7 @@ try {
             }
             Iniciar-Pm2
             $ok = Esperar-Online 60
-            $detalle = if ($ok) { 'Se restauro la version anterior y el servicio esta online.' } else { 'NO se pudo dejar el servicio online; revise pm2 logs.' }
+            $detalle = if ($ok) { 'Se restauro la version anterior y el servicio esta online.' } else { "NO se pudo dejar el servicio online.$(Puerto-Ocupado)" }
             Set-Estado 'error' 'restaurado' "Fallo la actualizacion: $motivo. $detalle" $versionAnterior
         } catch {
             Set-Estado 'error' 'restauracion_fallida' "Fallo la actualizacion: $motivo. Ademas fallo la restauracion: $($_.Exception.Message). Copia de seguridad en $respaldo" $versionAnterior
