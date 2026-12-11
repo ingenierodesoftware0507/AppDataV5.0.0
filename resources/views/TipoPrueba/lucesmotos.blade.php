@@ -314,8 +314,8 @@
             var baja1i = $("#baja_izquierda_1").val() ? $("#baja_izquierda_1").val() : 0;
             var totalBajas = (parseFloat(bajad) + parseFloat(bajai) + parseFloat(baja1d) + parseFloat(baja1i));
             var total = $("#intensidad_total").val() ? $("#intensidad_total").val() : 0;
-            var n = parseFloat(total) + parseFloat(totalBajas);
-            $("#intensidad_total").val(parseFloat(total) + parseFloat(totalBajas));
+            var n = Math.round((parseFloat(total) + totalBajas) * 100) / 100;
+            $("#intensidad_total").val(n);
             $("#int_total").html("Intensidad total: " + n);
         } else {
             $("#int_total").html("");
@@ -335,8 +335,8 @@
             var alta1i = $("#alta_izquierda_1").val() ? $("#alta_izquierda_1").val() : 0;
             var totalalta = (parseFloat(altad) + parseFloat(altai) + parseFloat(alta1d) + parseFloat(alta1i));
             var total = $("#intensidad_total").val() ? $("#intensidad_total").val() : 0;
-            var n = parseFloat(total) + parseFloat(totalalta);
-            $("#intensidad_total").val(parseFloat(total) + parseFloat(totalalta));
+            var n = Math.round((parseFloat(total) + totalalta) * 100) / 100;
+            $("#intensidad_total").val(n);
             $("#int_total").html("Intensidad total: " + n);
         } else {
             $("#int_total").html("");
@@ -356,8 +356,8 @@
             var anti1i = $("#anti_izquierda_1").val() ? $("#anti_izquierda_1").val() : 0;
             var totalanti = (parseFloat(antid) + parseFloat(antii) + parseFloat(anti1d) + parseFloat(anti1i));
             var total = $("#intensidad_total").val() ? $("#intensidad_total").val() : 0;
-            var n = parseFloat(total) + parseFloat(totalanti);
-            $("#intensidad_total").val(parseFloat(total) + parseFloat(totalanti));
+            var n = Math.round((parseFloat(total) + totalanti) * 100) / 100;
+            $("#intensidad_total").val(n);
             $("#int_total").html("Intensidad total: " + n);
         } else {
             $("#int_total").html("");

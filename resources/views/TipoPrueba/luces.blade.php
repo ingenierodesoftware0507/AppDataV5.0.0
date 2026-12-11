@@ -535,8 +535,8 @@
             var baja1i = $("#mix_baja_izquierda_1").val() ? $("#mix_baja_izquierda_1").val() : 0;
             var totalBajas = (parseFloat(bajad) + parseFloat(bajai) + parseFloat(baja1d) + parseFloat(baja1i));
             var total = $("#intensidad_total").val() ? $("#intensidad_total").val() : 0;
-            var n = parseFloat(total) + parseFloat(totalBajas);
-            $("#intensidad_total").val(parseFloat(total) + parseFloat(totalBajas));
+            var n = Math.round((parseFloat(total) + totalBajas) * 100) / 100;
+            $("#intensidad_total").val(n);
             $("#int_total").html("Intensidad total: " + n);
             var arr = optLuxV.toString();
             var finalArray = arr.replace(",", "");
@@ -569,8 +569,8 @@
             var alta1i = $("#mix_alta_izquierda_1").val() ? $("#mix_alta_izquierda_1").val() : 0;
             var totalalta = (parseFloat(altad) + parseFloat(altai) + parseFloat(alta1d) + parseFloat(alta1i));
             var total = $("#intensidad_total").val() ? $("#intensidad_total").val() : 0;
-            var n = parseFloat(total) + parseFloat(totalalta);
-            $("#intensidad_total").val(parseFloat(total) + parseFloat(totalalta));
+            var n = Math.round((parseFloat(total) + totalalta) * 100) / 100;
+            $("#intensidad_total").val(n);
             $("#int_total").html("Intensidad total: " + n);
         } else {
             optLuxV = [0, 0, 0];
@@ -609,9 +609,9 @@
             var totalanti = (parseFloat(antid) + parseFloat(antii) + parseFloat(anti1d) + parseFloat(anti1i) +
                 parseFloat(anti2i) + parseFloat(anti2d) + parseFloat(anti3i) + parseFloat(anti3d));
             var total = $("#intensidad_total").val() ? $("#intensidad_total").val() : 0;
-            var n = parseFloat(total) + parseFloat(totalanti);
-            $("#intensidad_total").val(parseFloat(total) + parseFloat(totalanti));
-            $("#int_total").html("Intensidad total: " + n.toFixed(2));
+            var n = Math.round((parseFloat(total) + totalanti) * 100) / 100;
+            $("#intensidad_total").val(n);
+            $("#int_total").html("Intensidad total: " + n);
         } else {
             optLuxV = [0, 0, 0];
             $("#int_total").html("");

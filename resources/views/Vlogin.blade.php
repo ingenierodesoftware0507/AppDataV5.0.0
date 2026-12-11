@@ -870,6 +870,17 @@
                     <i class="bi bi-box-arrow-in-right me-2"></i>Ingresar
                 </button>
             </form>
+
+            {{-- QR para entrar desde el móvil: IP y puerto salen de APP_URL (.env), el resto de la ruta se arma solo --}}
+            @php
+                $env = parse_url(config('app.url'));
+                $urlMovil = ($env['scheme'] ?? 'http') . '://' . ($env['host'] ?? request()->getHost())
+                    . (isset($env['port']) ? ':' . $env['port'] : '') . request()->getBasePath() . '/index.php';
+            @endphp
+            <button type="button" class="btn btn-link w-100 mt-3 text-decoration-none" style="color: #38bdf8"
+                onclick="mostrarQr(@js($urlMovil))">
+                <i class="bi bi-qr-code me-2"></i>Acceder desde el móvil
+            </button>
         </div>
     </div>
 
@@ -879,6 +890,20 @@
     <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Generador de QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script>
+        function mostrarQr(url) {
+            const qr = qrcode(0, 'M'); // 0 = tamaño automático según el largo de la url
+            qr.addData(url);
+            qr.make();
+            Swal.fire({
+                title: 'Escanee con su móvil',
+                html: `<img src="${qr.createDataURL(8, 32)}" alt="Código QR" style="width:100%;max-width:280px">`,
+                confirmButtonText: 'Cerrar'
+            });
+        }
+    </script>
     <!-- Custom JS (tuyo, sin cambios) -->
     <script>window.DOMINIO_APP = @json(config('app.dominio'));</script>
     <script src="{{ asset('assets/data/restric.js') }}?v={{ time() }}"></script>
