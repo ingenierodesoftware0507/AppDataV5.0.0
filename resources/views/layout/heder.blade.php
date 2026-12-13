@@ -109,6 +109,26 @@
             font-size: 0.75rem;
         }
 
+        /* Sistema SICOV de la sede (INDRA / CI2), aparte del saludo */
+        .sb-sicov {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 12px 16px 0;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: var(--sb-accent-soft);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            font-size: 0.75rem;
+            color: var(--sb-text);
+        }
+
+        .sb-sicov strong {
+            color: #fff;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
         .sb-close {
             margin-left: auto;
             width: 34px;
@@ -842,6 +862,11 @@
             <button class="sb-close" id="menuClose" type="button" aria-label="Cerrar menú">
                 <i class="bi bi-x-lg"></i>
             </button>
+        </div>
+
+        <div class="sb-sicov" id="sicov-nombre">
+            <span>Sistema SICOV</span>
+            <strong>{{ sicov() }}</strong>
         </div>
 
         <nav class="nav-menu">
