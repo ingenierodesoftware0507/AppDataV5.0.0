@@ -211,6 +211,9 @@ class Licencia
                 'id' => (int) ($m['id'] ?? 0),
                 'titulo' => is_string($m['titulo'] ?? null) ? mb_substr(trim($m['titulo']), 0, 100) : '',
                 'texto' => mb_substr(trim($m['texto']), 0, 500),
+                // HTML opcional (diseño enriquecido). Se muestra solo dentro de un iframe sandbox;
+                // si no viene, el banner usa titulo/texto como siempre.
+                'html' => is_string($m['html'] ?? null) ? mb_substr(trim($m['html']), 0, 20000) : '',
                 'tipo' => in_array($tipo, ['info', 'aviso', 'urgente'], true) ? $tipo : 'info',
             ];
 
