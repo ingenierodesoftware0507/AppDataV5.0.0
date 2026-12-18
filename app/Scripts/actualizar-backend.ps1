@@ -70,19 +70,34 @@ function Agregar-PathMaquina([string]$carpeta) {
     } catch { }
 }
 
-# Ruta de pm2.cmd. Se usa (o se instala) en C:\ProgramData\npm, la misma carpeta de pm2-installer: la ven todas
-# las cuentas, a diferencia del npm global de la cuenta de Apache (SYSTEM: ...\systemprofile\AppData\Roaming\npm).
-# Se agrega al PATH de la máquina y se fija PM2_HOME de la máquina, para que `pm2 status` en una consola de
-# administrador muestre este mismo PM2.
+# Ruta de pm2.cmd. Si el PC ya tiene PM2 se usa ese: un segundo PM2 de otra versión no coincide con el daemon que
+# está corriendo. Orden:
+#   1. C:\ProgramData\npm\npm (carpeta de pm2-installer, el PM2 como servicio de Windows).
+#   2. El que esté en el PATH.
+#   3. El npm global de esta cuenta.
+#   4. C:\ProgramData\npm (el que instala este script). Va al final: en un PC con PM2 manual puede haber quedado
+#      uno de más de una actualización anterior.
+# Solo si no hay ninguno se instala en C:\ProgramData\npm, que la ven todas las cuentas; se agrega al PATH de la
+# máquina y se fija PM2_HOME de la máquina, para que `pm2 status` en una consola de administrador muestre este PM2.
 function Resolver-Pm2 {
     $global = if ($env:ProgramData) { Join-Path $env:ProgramData 'npm' } else { $null }
-    if ($global) {
-        $ruta = Join-Path $global 'pm2.cmd'
-        if (-not (Test-Path $ruta)) {
+    $propio = if ($global) { Join-Path $global 'pm2.cmd' } else { $null }
+
+    $candidatos = @()
+    if ($global) { $candidatos += (Join-Path $global 'npm\pm2.cmd') }
+    $candidatos += @(Get-Command 'pm2.cmd' -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source })
+    $prefijo = (& npm.cmd prefix -g 2>$null | Out-String).Trim()
+    if ($prefijo) { $candidatos += (Join-Path $prefijo 'pm2.cmd') }
+    foreach ($c in $candidatos) {
+        if ($c -and $c -ne $propio -and (Test-Path $c)) { return $c }
+    }
+
+    if ($propio) {
+        if (-not (Test-Path $propio)) {
             Set-Estado 'en_proceso' 'pm2' 'Instalando PM2 para todos los usuarios (puede tardar unos minutos)...'
             try { Invoke-Nativo 'npm.cmd' @('install', '-g', 'pm2', '--prefix', $global, '--no-audit', '--no-fund') | Out-Null } catch { }
         }
-        if (Test-Path $ruta) {
+        if (Test-Path $propio) {
             Agregar-PathMaquina $global
             if ($env:Path -notlike "*$global*") { $env:Path = "$global;$env:Path" }
             try {
@@ -90,14 +105,9 @@ function Resolver-Pm2 {
                     [Environment]::SetEnvironmentVariable('PM2_HOME', $env:PM2_HOME, 'Machine')
                 }
             } catch { }
-            return $ruta
+            return $propio
         }
     }
-    # Respaldo: cualquier pm2 ya instalado (PATH o npm global de esta cuenta)
-    $cmd = Get-Command 'pm2.cmd' -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Source }
-    $prefijo = (& npm.cmd prefix -g 2>$null | Out-String).Trim()
-    if ($prefijo -and (Test-Path (Join-Path $prefijo 'pm2.cmd'))) { return (Join-Path $prefijo 'pm2.cmd') }
     Set-Estado 'en_proceso' 'pm2' 'PM2 no esta instalado; instalandolo (puede tardar unos minutos)...'
     Invoke-Nativo 'npm.cmd' @('install', '-g', 'pm2', '--no-audit', '--no-fund') | Out-Null
     $cmd = Get-Command 'pm2.cmd' -ErrorAction SilentlyContinue
@@ -197,15 +207,32 @@ function Preparar-Path {
     }
 }
 
-# Últimas líneas de logs\err.log, para que el motivo real del fallo se vea en AppData.
+# Últimas líneas de logs\err.log y logs\out.log, para que el motivo real del fallo se vea en AppData.
 function Ultimo-Error {
-    try {
-        $f = Join-Path $Destino 'logs\err.log'
-        if (-not (Test-Path $f)) { return '' }
-        $lineas = Get-Content $f -Tail 6 | Where-Object { $_.Trim() }
-        if (-not $lineas) { return '' }
-        return ' Ultimas lineas de err.log: ' + (($lineas | ForEach-Object { $_.Trim() }) -join ' | ')
-    } catch { return '' }
+    $texto = ''
+    foreach ($nombre in 'err.log', 'out.log') {
+        try {
+            $f = Join-Path $Destino "logs\$nombre"
+            if (-not (Test-Path $f)) { continue }
+            # El log es UTF-8 y puede traer colores de consola (secuencias ESC[..m).
+            $lineas = Get-Content $f -Tail 6 -Encoding UTF8 | ForEach-Object { ($_ -replace "$([char]27)\[[0-9;]*m", '').Trim() } | Where-Object { $_ }
+            if ($lineas) { $texto += " Ultimas lineas de ${nombre}: " + ($lineas -join ' | ') }
+        } catch { }
+    }
+    return $texto
+}
+
+# Lo que ve PM2 de la app y quién tiene el puerto. Si lo tiene la propia app, no es un conflicto de puerto.
+function Diagnostico-Pm2 {
+    $app = Get-AppPm2
+    $texto = if ($app) { " PM2: estado $($app.pm2_env.status), PID $($app.pid), reinicios $($app.pm2_env.restart_time)." }
+             else { " PM2: no se pudo leer la app $NombrePm2." }
+    $puerto = Puerto-Env
+    if (-not $puerto) { return $texto }
+    $procId = Pid-Puerto $puerto
+    if (-not $procId) { return "$texto Nadie escucha en el puerto $puerto." }
+    if ($app -and [int]$app.pid -eq $procId) { return "$texto El puerto $puerto lo tiene la propia app." }
+    return "$texto$(Puerto-Ocupado)"
 }
 
 function Puerto-Env {
@@ -405,7 +432,7 @@ try {
     Set-Estado 'en_proceso' 'reiniciando' 'Iniciando el servicio y verificando...' $versionNueva
     Abrir-Firewall
     Iniciar-Pm2
-    if (-not (Esperar-Online 60)) { throw "El servicio $NombrePm2 no quedo online.$(Ultimo-Error)" }
+    if (-not (Esperar-Online 60)) { throw "El servicio $NombrePm2 no quedo online.$(Diagnostico-Pm2)$(Ultimo-Error)" }
 
     if ($instalacion) {
         Set-Estado 'ok' 'terminado' "Backend $versionNueva instalado y en linea." $versionNueva
@@ -430,7 +457,7 @@ try {
             }
             Iniciar-Pm2
             $ok = Esperar-Online 60
-            $detalle = if ($ok) { 'Se restauro la version anterior y el servicio esta online.' } else { "NO se pudo dejar el servicio online.$(Puerto-Ocupado)" }
+            $detalle = if ($ok) { 'Se restauro la version anterior y el servicio esta online.' } else { "NO se pudo dejar el servicio online.$(Diagnostico-Pm2)" }
             Set-Estado 'error' 'restaurado' "Fallo la actualizacion: $motivo. $detalle" $versionAnterior
         } catch {
             Set-Estado 'error' 'restauracion_fallida' "Fallo la actualizacion: $motivo. Ademas fallo la restauracion: $($_.Exception.Message). Copia de seguridad en $respaldo" $versionAnterior
