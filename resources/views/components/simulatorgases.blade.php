@@ -13,6 +13,9 @@
                     </h2>
                     <div id="collapseConexionSimulador" class="accordion-collapse collapse show" data-bs-parent="#accordionSimulador">
                         <div class="accordion-body">
+                            <!-- Configuración de variación (acordeón dentro del simulador) -->
+                            <x-config-variacion clave="gases" modulo="analizador" />
+
                             <div class="row">
                                 <x-conexion-simulador
                                     id-conectar="btnConectarSimulador"

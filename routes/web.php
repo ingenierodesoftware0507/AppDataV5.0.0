@@ -21,6 +21,7 @@ use App\Http\Controllers\Cactualizar;
 use App\Http\Controllers\Calibracion;
 use App\Http\Controllers\Cfotos;
 use App\Http\Controllers\Ccaptador;
+use App\Http\Controllers\Cconfigsimulador;
 use App\Traits\EventosTrait;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
@@ -74,6 +75,26 @@ Route::middleware('sesion')->group(function () {
     Route::resource('fot', Cfotos::class)->middleware('modulo:fot');
     // Captador RPM/Temp: basta con que la licencia habilite motos o livianos
     Route::resource('cap', Ccaptador::class)->only(['index'])->middleware('modulo:simcapmot,simcapliv');
+
+    // Configuración de variación del simulador de opacímetro (compartida entre todos los navegadores)
+    // Contraseña para entrar a la configuración (límite de intentos por minuto)
+    Route::post('/config-variacion/acceso', [Cconfigsimulador::class, 'acceso'])->middleware('throttle:6,1');
+    // Una configuración por clave; cada una exige el módulo de licencia de su simulador
+    foreach ([
+        'opacimetro' => 'modulo:opac',
+        'gases' => 'modulo:gase,gasem',
+        'frenomixto' => 'modulo:fre',
+        'frenomotos' => 'modulo:frem',
+        'captador' => 'modulo:simcapmot,simcapliv',
+    ] as $claveConfig => $moduloConfig) {
+        Route::get("/config-variacion/{$claveConfig}", [Cconfigsimulador::class, 'obtener'])
+            ->defaults('clave', $claveConfig)->middleware($moduloConfig);
+        Route::post("/config-variacion/{$claveConfig}", [Cconfigsimulador::class, 'guardar'])
+            ->defaults('clave', $claveConfig)->middleware($moduloConfig);
+    }
+    // Ruta anterior del opacímetro (se conserva por compatibilidad)
+    Route::get('/config-variacion-opacimetro', [Cconfigsimulador::class, 'obtener'])->defaults('clave', 'opacimetro')->middleware('modulo:opac');
+    Route::post('/config-variacion-opacimetro', [Cconfigsimulador::class, 'guardar'])->defaults('clave', 'opacimetro')->middleware('modulo:opac');
 
     Route::post('/buscarvehiculo', [Cprincipal::class, 'getVehiculo']);
     Route::post('/buscar_similares', [Cprincipal::class, 'buscar_similares']);

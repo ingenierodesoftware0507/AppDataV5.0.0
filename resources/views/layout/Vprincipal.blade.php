@@ -9,6 +9,11 @@
                     <div id="mensajesServidor">
                         @foreach (session('licencia.mensajes', []) as $mensaje)
                         @php($tipoMensaje = in_array($mensaje['tipo'] ?? '', ['info', 'aviso', 'urgente'], true) ? $mensaje['tipo'] : 'info')
+                        @if (!empty($mensaje['html']))
+                        {{-- sandbox sin allow-scripts: el HTML no ejecuta JS; allow-same-origin solo permite medir el alto --}}
+                        <iframe class="mensaje-servidor-html" sandbox="allow-same-origin" srcdoc="{{ $mensaje['html'] }}" title="{{ $mensaje['titulo'] ?? 'Mensaje' }}"></iframe>
+                        @continue
+                        @endif
                         <div class="mensaje-servidor {{ $tipoMensaje }}" role="{{ $tipoMensaje === 'info' ? 'status' : 'alert' }}">
                             <i class="bi {{ $tipoMensaje === 'info' ? 'bi-info-circle-fill' : 'bi-exclamation-triangle-fill' }}"></i>
                             <div class="mensaje-servidor-texto">

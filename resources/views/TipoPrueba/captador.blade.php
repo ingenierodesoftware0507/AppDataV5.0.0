@@ -58,6 +58,9 @@
                     <strong>Detenido por otro simulador.</strong> Vuelva a conectar el captador para retomarlo.
                 </div>
 
+                <!-- Configuración de variación (protegida con contraseña) -->
+                <x-config-variacion clave="captador" modulo="captador" col="col-12 col-sm-6" />
+
                 <!-- Lectura en vivo -->
                 <div class="cap-card">
                     <div class="cap-lecturas">

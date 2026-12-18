@@ -15,6 +15,9 @@
                     <div id="collapseConexionSimulador" class="accordion-collapse collapse show"
                         data-bs-parent="#accordionSimulador">
                         <div class="accordion-body">
+                            <!-- Configuración de variación (acordeón dentro del simulador) -->
+                            <x-config-variacion clave="opacimetro" modulo="opacimetro" />
+
                             <div class="row">
 
                                 <x-conexion-simulador
@@ -137,6 +140,7 @@
                                         </div>
                                     </div>
                                 </div>
+
 
                             </div>
                         </div>
@@ -316,6 +320,7 @@
             estado: estadoPruebaOpacimetro,
             rpm_ralenti: rpm,
             valopa: getValorOpacidadAEnviar(),
+            en_prueba: pruebainiciadaOpacimetro ? 1 : 0,
             temperatura,
             tipoprueba: tipopruebaOpacimetro,
             _token: $('#csrf_token').val()
@@ -453,6 +458,9 @@
     // Mientras esté activo, cada cambio Ralentí/Crucero manda la opacidad correspondiente.
     $('#chkEnPruebaOpacimetro').on('change', function() {
         pruebainiciadaOpacimetro = $(this).is(':checked');
+        // Reenviar para que el backend sepa de inmediato si se están tomando ciclos
+        silencioso = true;
+        if (simuladorConectadoOpacimetro) iniciarCaptadorOpacimetro();
     });
     $('#btnEscalizacion').on('click', realizarEscalizacionOpacimetro);
     $('#btnCero').on('click', realizarCero);

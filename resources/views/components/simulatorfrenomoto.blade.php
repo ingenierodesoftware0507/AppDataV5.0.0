@@ -24,6 +24,9 @@
                     </h2>
                     <div id="collapseConexionSimuladorSonometro" class="accordion-collapse collapse show" data-bs-parent="#accordionSimuladorSonometro">
                         <div class="accordion-body">
+                            <!-- Configuración de variación (acordeón dentro del simulador) -->
+                            <x-config-variacion clave="frenomotos" modulo="frenomotos" />
+
                             <div class="row">
                                 <x-conexion-simulador
                                     id-conectar="btnConectarSimuladorFrenoMotos"
