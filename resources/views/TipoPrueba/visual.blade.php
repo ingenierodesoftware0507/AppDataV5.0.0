@@ -370,11 +370,16 @@
         e.preventDefault();
         var placa = $('.selPlaca option:selected').attr('value');
         var placa2 = placa.split("-");
+        // Opción "Seleccione una placa": no dejar en pantalla datos de otro vehículo
+        if (!/^\d+-/.test(placa)) {
+            $(".Vplaca, #placa, #idprueba").val('');
+            limpiarResultados();
+            return;
+        }
         // console.log(placa2)
         $(".Vplaca").val(placa2[1]);
         $("#placa").val(placa2[1]);
         $("#idprueba").val(placa2[0]);
-        $("#idhojapruebas").val(placa2[2]);
 
         Swal.fire({
             title: 'Cargando defectos...',
@@ -386,6 +391,14 @@
         loadDefects();
 
     });
+
+    function limpiarResultados() {
+        $("#tableResultsDefectos tbody, #comentariosAdicionales tbody").empty();
+        $(".labrado-input, [id^='Labrado_']").val('').removeAttr('idresultados').prop('disabled', false);
+    }
+
+    // Al cambiar entre "Corregir placa" y "Realizar prueba" se borra la placa seleccionada
+    $('input[name="opcionPlaca"]').on('change', limpiarResultados);
 
     let allDefects = [];
     async function loadDefects() {
@@ -407,10 +420,9 @@
                 _token: $("input[name='_token']").val()
             },
             success: function(data) {
-                let comentariosadicionales = 0;
                 initializeSelect2(data.defectos);
                 $("#tableResultsDefectos tbody").empty();
-                $("#comentariosAdicionales tbody").empty();
+                limpiarResultados();
                 if (data.resultados.length == 0) {
                     $("#tableResultsDefectos tbody").append(
                         `<tr>
@@ -457,7 +469,6 @@
                             .val(index.valor)
                             .attr('idresultados', index.idresultados);
                     } else if (index.tiporesultado == "COMENTARIOSADICIONALES") {
-                        comentariosadicionales = 1;
                         const observacionCell = `
                         <td class="observacion-cell" data-id="${index.idresultados}">
                             <span class="observacion-text">${index.valor}</span>
@@ -522,7 +533,6 @@
                         type: 'post',
                         dataType: 'json',
                         data: {
-                            comentariosadicionales: comentariosadicionales,
                             idresultado: id,
                             observacion: nuevaObservacion,
                             _token: $("input[name='_token']").val()
@@ -648,7 +658,6 @@
 
     function addDefectToTable(defect) {
         // Verificar si el defecto ya existe en la tabla
-        let rechazoFrenos = 0;
         const exists = $("#tableResultsDefectos tbody tr").toArray().some(tr => {
             return $(tr).find('td:first').text() === defect.codigo;
         });
@@ -662,7 +671,16 @@
             return;
         }
 
-        if (defect.codigo == '1.1.11.37.6' || defect.codigo == '1.1.11.37.7' || defect.codigo == '1.2.9.18.6') {
+        if ($("#idprueba").val() < 1) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Advertencia',
+                text: 'Por favor seleccione una prueba antes de continuar.'
+            });
+            return;
+        }
+
+        if (['1.1.11.37.6', '1.1.11.37.7', '1.2.9.18.6'].includes(defect.codigo)) {
             Swal.fire({
                 title: 'Advertencia',
                 text: 'Al agregar este defecto se generará rechazo en la prueba de frenos. ¿Desea continuar?',
@@ -671,65 +689,38 @@
                 confirmButtonText: 'Sí, continuar',
                 cancelButtonText: 'No, cancelar'
             }).then((result) => {
-                if (!result.isConfirmed) {
-                    rechazoFrenos = 0;
-                    return;
+                if (result.isConfirmed) {
+                    guardarDefecto(defect, 1);
                 }
-                rechazoFrenos = 1;
-                // Continuar con la ejecución AJAX después de la confirmación
-                $.ajax({
-                    url: 'saveDefectos/',
-                    type: 'post',
-                    dataType: 'json',
-                    data: {
-                        idhojapruebas: $("#idhojapruebas").val(),
-                        selMaquina: $("#selMaquina").val(),
-                        selUsuario: $("#selUsuario").val(),
-                        idhojapruebas: $("#idhojapruebas").val(),
-                        rechazoFrenos: rechazoFrenos,
-                        idprueba: $("#idprueba").val(),
-                        defecto: defect.codigo,
-                        _token: $("input[name='_token']").val()
-                    },
-                    success: function(data) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Éxito',
-                            text: 'El defecto se creó con éxito, por favor espere unos segundos para que se actualice la tabla.',
-                            showConfirmButton: false,
-                            allowOutsideClick: false,
-                            allowEscapeKey: false,
-                        });
-                        loadDefects();
-                    },
-                    error: function(jqXHR, textStatus, errorThrown) {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error',
-                            text: 'No se pudieron crear los defectos. ' + jqXHR.responseText
-                        });
-                    }
-                });
             });
             return;
         }
-        // console.log(rechazoFrenos);
 
+        guardarDefecto(defect, 0);
+    }
+
+    function guardarDefecto(defect, rechazoFrenos) {
         $.ajax({
             url: 'saveDefectos/',
             type: 'post',
             dataType: 'json',
             data: {
-                idhojapruebas: $("#idhojapruebas").val(),
-                selMaquina: $("#selMaquina").val(),
                 selUsuario: $("#selUsuario").val(),
-                idhojapruebas: $("#idhojapruebas").val(),
                 rechazoFrenos: rechazoFrenos,
                 idprueba: $("#idprueba").val(),
                 defecto: defect.codigo,
                 _token: $("input[name='_token']").val()
             },
             success: function(data) {
+                if (rechazoFrenos && data.frenosRechazados === 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Frenos no se rechazó',
+                        text: 'El defecto se guardó, pero este vehículo no tiene una prueba de frenos pendiente. Verifique el estado de frenos.'
+                    }).then(() => loadDefects());
+                    return;
+                }
+
                 Swal.fire({
                     icon: 'success',
                     title: 'Éxito',
@@ -739,7 +730,6 @@
                     allowEscapeKey: false,
                 });
                 loadDefects();
-
             },
             error: function(jqXHR, textStatus, errorThrown) {
                 Swal.fire({
@@ -747,24 +737,8 @@
                     title: 'Error',
                     text: 'No se pudieron crear los defectos. ' + jqXHR.responseText
                 });
-
             }
         });
-
-
-
-
-        //     $("#tableResultsDefectos tbody").append(`
-        //     <tr>
-        //         <td>${defect.codigo}</td>
-        //         <td>${defect.tipo}</td>
-        //         <td>${defect.descripcion}</td>
-        //         <td><input type="text" class="form-control" placeholder="Observación"></td>
-        //         <td>
-        //             <button class="btn btn-danger btn-sm" onclick="$(this).closest('tr').remove()">Eliminar</button>
-        //         </td>
-        //     </tr>
-        // `);
     }
 
     var saveComentarioAdicional = function() {
